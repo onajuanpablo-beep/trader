@@ -1,0 +1,72 @@
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    environment:
+      POSTGRES_DB: trader
+      POSTGRES_USER: trader
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescale_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trader"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  jupyter:
+    build:
+      context: .
+      dockerfile: ./.docker/jupyter/Dockerfile
+    image: trader-jupyter:v2
+    ports:
+      - "8888:8888"
+    volumes:
+      - .:/home/jovyan/work
+    working_dir: /home/jovyan/work
+    environment:
+      - DB_HOST=timescaledb
+      - DB_PORT=5432
+      - DB_NAME=trader
+      - DB_USER=trader
+      - DB_PASSWORD=${DB_PASSWORD}
+      - OLLAMA_HOST=http://ollama:11434
+      # Optional: set in .env to make the token explicit.
+      # If not set, Jupyter will generate a secure token by default.
+      - JUPYTER_TOKEN=${JUPYTER_TOKEN}
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    command: >
+      start-notebook.sh
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: trader-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_INSTALL_PLUGINS=
+      - DB_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+    depends_on:
+      - timescaledb
+
+volumes:
+  timescale_data:
+  ollama_data:
+  grafana_data:
