@@ -11,23 +11,30 @@ DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 
 TICKERS = [
-    "AAPL", "MSFT", "GOOGL", "AMZN", "META",
-    "TSLA", "JPM", "V", "UNH", "KHC", "NOC", "NVDA", "RKLB",
+    "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA",
+    "JPM", "V", "UNH", "KHC", "NOC", "NVDA",
+    "RKLB", "JOBY", "TSM", "DIA", "SPY", "IJR", "QQQ",
 ]
 
-# KHC, NOC, NVDA are watchlist-only; set shares to 0 to exclude from portfolio value
 DEFAULT_PORTFOLIO_SHARES = {
-    "AAPL": 10,
-    "MSFT": 8,
-    "GOOGL": 5,
-    "AMZN": 6,
-    "META": 7,
-    "TSLA": 4,
-    "JPM": 12,
-    "V": 9,
-    "UNH": 3,
-    "KHC": 0,
-    "NOC": 0,
-    "NVDA": 0,
-    "RKLB": 87,
+    "AAPL":  140.994,
+    "NOC":    15,
+    "JOBY":   33,
+    "NVDA":   27,
+    "KHC":    32,
+    "TSM":     8.188,
+    "DIA":    10.516,
+    "SPY":     6.709,
+    "RKLB":   87,
+    "IJR":    68.178,
+    "QQQ":    42.495,
+    # watchlist only
+    "MSFT":    0,
+    "GOOGL":   0,
+    "AMZN":    0,
+    "META":    0,
+    "TSLA":    0,
+    "JPM":     0,
+    "V":       0,
+    "UNH":     0,
 }
