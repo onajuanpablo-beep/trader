@@ -17,11 +17,11 @@ TICKERS = [
 ]
 
 DEFAULT_PORTFOLIO_SHARES = {
-    "AAPL":  140.994,
+    "AAPL":   50.994,
     "NOC":    15,
     "JOBY":   33,
     "NVDA":   27,
-    "KHC":    32,
+    "KHC":    54,
     "TSM":     8.188,
     "DIA":    10.516,
     "SPY":     6.709,
@@ -35,6 +35,8 @@ DEFAULT_PORTFOLIO_SHARES = {
     "META":    0,
     "TSLA":    0,
     "JPM":     0,
-    "V":       0,
+    "V":      76,
     "UNH":     0,
 }
+
+CASH_BALANCE = 7.84
