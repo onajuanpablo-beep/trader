@@ -6,7 +6,7 @@ _MODEL = "0xroyce/plutus"
 
 def _generate(prompt):
     url = f"{OLLAMA_HOST}/api/generate"
-    resp = requests.post(url, json={"model": _MODEL, "prompt": prompt, "stream": False}, timeout=120)
+    resp = requests.post(url, json={"model": _MODEL, "prompt": prompt, "stream": False}, timeout=600)
     resp.raise_for_status()
     return resp.json().get("response", "")
 
