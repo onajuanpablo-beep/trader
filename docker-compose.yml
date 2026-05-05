@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: trader
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - timescale_data:/var/lib/postgresql/data
     healthcheck:
@@ -18,7 +18,7 @@ services:
   ollama:
     image: ollama/ollama:latest
     ports:
-      - "11434:11434"
+      - "11435:11434"
     volumes:
       - ollama_data:/root/.ollama
 
@@ -28,7 +28,7 @@ services:
       dockerfile: ./.docker/jupyter/Dockerfile
     image: trader-jupyter:v2
     ports:
-      - "8888:8888"
+      - "8889:8888"
     volumes:
       - .:/home/jovyan/work
     working_dir: /home/jovyan/work
@@ -54,7 +54,7 @@ services:
     image: grafana/grafana:latest
     container_name: trader-grafana
     ports:
-      - "3000:3000"
+      - "3002:3000"
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
       - GF_INSTALL_PLUGINS=
