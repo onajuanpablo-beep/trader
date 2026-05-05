@@ -12,7 +12,7 @@ OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 
 TICKERS = [
     "AAPL", "MSFT", "GOOGL", "AMZN", "META",
-    "TSLA", "JPM", "V", "UNH", "KHC", "NOC", "NVDA",
+    "TSLA", "JPM", "V", "UNH", "KHC", "NOC", "NVDA", "RKLB",
 ]
 
 # KHC, NOC, NVDA are watchlist-only; set shares to 0 to exclude from portfolio value
@@ -29,4 +29,5 @@ DEFAULT_PORTFOLIO_SHARES = {
     "KHC": 0,
     "NOC": 0,
     "NVDA": 0,
+    "RKLB": 87,
 }
