@@ -1,0 +1,92 @@
+BUFFETT PORTFOLIO SCORECARD  <DATE>
+---------------------------------------------------------------------------------------------------------
+TICKER   T1  T2  T3  T4  T5  T6  T7  T8  T9 T10 T11 T12   SCORE  RATING
+---------------------------------------------------------------------------------------------------------
+AAPL     10   6   9   8   4   7   5   6  10   0    0    0    48.7  STAR2 Fair
+RKLB      8   5   3   2   4   6   2   0   4   0    3    2    27.9  STAR1 Weak
+---------------------------------------------------------------------------------------------------------
+
+
+======================================================================
+  BUFFETT SCORECARD  AAPL  <DATE>
+======================================================================
+  TENET                              RAW     WT  CONTRIB
+  -----------------------------------------------------
+  Business Simplicity               10/10     5%     5.0
+  Consistent Oper. History           6/10     8%     4.8
+  Long-term Prospects/Moat           9/10    10%     9.0
+  Capital Allocation                 8/10     7%     5.6
+  Management Candor                  4/10     3%     1.2
+  Resist Inst. Imperative            7/10     3%     2.1
+  Return on Equity                   5/10    10%     5.0
+  Owner Earnings                     6/10    10%     6.0
+  Profit Margins                    10/10    10%    10.0
+  Retained Earnings Value            0/10     8%     0.0
+  Intrinsic Value (DCF)              0/10    13%     0.0
+  Margin of Safety                   0/10    13%     0.0
+  -----------------------------------------------------
+  WEIGHTED TOTAL                                  48.7 / 100
+  RATING                                        STAR2 Fair
+
+  KEY METRICS
+    Current Price:          $  230.00
+    IV (Conservative):      $      75
+    Margin of Safety:        -207.0%
+    ROE (TTM):                150.0%
+    ROIC Spread:               65.4%
+    OE Yield:                   2.7%
+
+  NOTES PER TENET:
+    T1: sector=Technology, age~48yr
+    T2: EPS_CAGR5=10.5%, EPS_CAGR10=6.6%, CV=0.33, pos_yrs=10/10
+    T3: ROIC=76.4%, WACC=10.9%, Spread=65.4%, GM_slope=1.85%/yr, SustGrowth=126.0%
+    T4: SH_yield=3.1%, GW_ratio=0.0%, P/B=57.5
+    T5: Insider=0.1%, EPS_growth=8.0%, payout=16.0%
+    T6: Share_dilution=-10.7%, AcqInt=0.00, CapExEff=1.4
+    T7: ROE_5yr=151.2%, LevDist=True, NPM=24.0%, AT=1.09, EM=6.0
+    T8: OE=96.15B, OE_yield=2.7%, FCF_conv=1.17, OE_CAGR5=8.0%
+    T9: NM=24.0%, OM=31.0%, GM_trend=1.85%, OM_trend=1.50%, NM_trend=0.58%
+    T10: VCR=N/Ax, BV_CAGR=-0.4%, RE_pos_yrs=3/5
+    T11: OE_base=96.15B, g1=6.0%, r=11.2%, IV_ps=$100, IV_cons=$75, Price=$230.00, MOS=-207.0%
+    T12: MOS=-207.0%, ReqMOS=24.0%, Excess=-231.0%, PEG=2.5, EV/FCF=32.5
+
+======================================================================
+  BUFFETT SCORECARD  RKLB  <DATE>
+======================================================================
+  TENET                              RAW     WT  CONTRIB
+  -----------------------------------------------------
+  Business Simplicity                8/10     5%     4.0
+  Consistent Oper. History           5/10     8%     4.0
+  Long-term Prospects/Moat           3/10    10%     3.0
+  Capital Allocation                 2/10     7%     1.4
+  Management Candor                  4/10     3%     1.2
+  Resist Inst. Imperative            6/10     3%     1.8
+  Return on Equity                   2/10    10%     2.0
+  Owner Earnings                     0/10    10%     0.0
+  Profit Margins                     4/10    10%     4.0
+  Retained Earnings Value            0/10     8%     0.0
+  Intrinsic Value (DCF)              3/10    13%     3.9
+  Margin of Safety                   2/10    13%     2.6
+  -----------------------------------------------------
+  WEIGHTED TOTAL                                  27.9 / 100
+  RATING                                        STAR1 Weak
+
+  KEY METRICS
+    Current Price:          $   25.00
+    ROE (TTM):                -40.0%
+    ROIC Spread:              -41.8%
+    OE Yield:                  -1.4%
+
+  NOTES PER TENET:
+    T1: sector=Industrials, age~20yr
+    T2: Insufficient NI history
+    T3: ROIC=-26.2%, WACC=15.6%, Spread=-41.8%, GM_slope=1.29%/yr, SustGrowth=-40.0%
+    T4: SH_yield=0.0%, GW_ratio=4.0%, P/B=16.7
+    T5: Insider=10.0%, EPS_growth=-20.0%, payout=0.0%
+    T6: Share_dilution=65.5%, AcqInt=0.00, CapExEff=1.7
+    T7: ROE_5yr=-26.7%, LevDist=False, NPM=-40.0%, AT=0.35, EM=2.0
+    T8: OE=-0.16B, OE_yield=-1.4%, FCF_conv=N/A, OE_CAGR5=N/A
+    T9: NM=-40.0%, OM=-35.0%, GM_trend=1.29%, OM_trend=37.29%, NM_trend=43.54%
+    T10: VCR=N/Ax, BV_CAGR=-1.5%, RE_pos_yrs=0/5
+    T11: Cannot compute DCF (no owner earnings)
+    T12: IV not available
