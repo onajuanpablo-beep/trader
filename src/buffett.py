@@ -272,6 +272,13 @@ def tenet_t2_history(d) -> Tuple[int, str]:
 
 
 def tenet_t3_moat(d, roic: RoicResult) -> Tuple[int, str]:
+    if d.get('currency_mismatch'):
+        fc = d.get('financial_currency') or '?'
+        pc = d.get('currency') or '?'
+        return 5, (
+            f"Skipped: ROIC/WACC spread mixes {fc} debt with {pc} market cap"
+        )
+
     rev = d['revenue_series']
     gp = d['gross_profit_series']
     roe_ttm = d.get('roe') or 0

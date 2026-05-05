@@ -265,6 +265,17 @@ def test_currency_mismatch_t11_t12_emit_explanatory_note(aapl):
     assert "currency mismatch" in t12_note.lower()
 
 
+def test_currency_mismatch_t3_skipped(aapl):
+    adr = dict(aapl)
+    adr["currency_mismatch"] = True
+    adr["financial_currency"] = "TWD"
+    adr["currency"] = "USD"
+
+    score, note = tenet_t3_moat(adr, compute_roic(adr))
+    assert score == 5
+    assert "TWD" in note and "USD" in note
+
+
 def test_currency_mismatch_t4_skipped(aapl):
     adr = dict(aapl)
     adr["currency_mismatch"] = True
