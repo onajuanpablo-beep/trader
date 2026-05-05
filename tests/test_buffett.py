@@ -265,6 +265,29 @@ def test_currency_mismatch_t11_t12_emit_explanatory_note(aapl):
     assert "currency mismatch" in t12_note.lower()
 
 
+def test_currency_mismatch_t4_skipped(aapl):
+    adr = dict(aapl)
+    adr["currency_mismatch"] = True
+    adr["financial_currency"] = "TWD"
+    adr["currency"] = "USD"
+
+    score, note = tenet_t4_capital_allocation(adr, compute_roic(adr))
+    assert score == 5
+    assert "TWD" in note and "USD" in note
+
+
+def test_currency_mismatch_t8_skipped(aapl):
+    adr = dict(aapl)
+    adr["currency_mismatch"] = True
+    adr["financial_currency"] = "TWD"
+    adr["currency"] = "USD"
+
+    oe = compute_owner_earnings(adr)
+    score, note = tenet_t8_owner_earnings(adr, oe)
+    assert score == 5
+    assert "TWD" in note and "USD" in note
+
+
 def test_no_currency_mismatch_field_preserves_old_behavior(aapl):
     """Fixtures without the currency_mismatch field must score identically
     to before — confirms the change is backward-compatible."""

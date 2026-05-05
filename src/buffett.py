@@ -312,6 +312,13 @@ def tenet_t3_moat(d, roic: RoicResult) -> Tuple[int, str]:
 
 
 def tenet_t4_capital_allocation(d, roic: RoicResult) -> Tuple[int, str]:
+    if d.get('currency_mismatch'):
+        fc = d.get('financial_currency') or '?'
+        pc = d.get('currency') or '?'
+        return 5, (
+            f"Skipped: shareholder yield and P/B mix {fc} financials with {pc} price"
+        )
+
     divs = d['dividends_series']
     bbs = d['buybacks_series']
     gw = d['goodwill_series']
@@ -475,6 +482,13 @@ def tenet_t7_roe(d) -> Tuple[int, str]:
 
 
 def tenet_t8_owner_earnings(d, oe: OwnerEarningsResult) -> Tuple[int, str]:
+    if d.get('currency_mismatch'):
+        fc = d.get('financial_currency') or '?'
+        pc = d.get('currency') or '?'
+        return 5, (
+            f"Skipped: OE yield mixes {fc} owner earnings with {pc} enterprise value"
+        )
+
     ni = d['net_income_series']
     da = d['da_series']
     capex = [abs(x) for x in d['capex_series']]
