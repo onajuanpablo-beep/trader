@@ -6,8 +6,23 @@ _MODEL = "0xroyce/plutus"
 
 def _generate(prompt):
     url = f"{OLLAMA_HOST}/api/generate"
-    resp = requests.post(url, json={"model": _MODEL, "prompt": prompt, "stream": False}, timeout=600)
-    resp.raise_for_status()
+    # (connect, read): fail fast if Ollama is unreachable, but allow long
+    # first-inference cold-starts on large models.
+    try:
+        resp = requests.post(
+            url,
+            json={"model": _MODEL, "prompt": prompt, "stream": False},
+            timeout=(5, 600),
+        )
+        resp.raise_for_status()
+    except requests.exceptions.ConnectTimeout:
+        return f"AI unavailable: Ollama at {OLLAMA_HOST} did not respond within 5s."
+    except requests.exceptions.ConnectionError as e:
+        return f"AI unavailable: cannot reach Ollama at {OLLAMA_HOST} ({e.__class__.__name__})."
+    except requests.exceptions.ReadTimeout:
+        return "AI timed out: model took longer than 600s to respond."
+    except requests.exceptions.HTTPError as e:
+        return f"AI error: {e}"
     return resp.json().get("response", "")
 
 
