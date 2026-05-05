@@ -233,6 +233,46 @@ def test_score_all_returns_one_entry_per_ticker(fixture_data):
     assert set(out.keys()) == {"AAPL", "RKLB"}
 
 
+# ── Currency mismatch (e.g. ADRs like TSM) ────────────────────────────────
+
+def test_currency_mismatch_skips_dcf(aapl):
+    adr = dict(aapl)
+    adr["currency_mismatch"] = True
+    adr["financial_currency"] = "TWD"
+    adr["currency"] = "USD"
+
+    oe = compute_owner_earnings(adr)
+    iv = compute_intrinsic_value(adr, oe)
+    assert iv.currency_mismatch is True
+    assert iv.iv_cons is None
+    assert iv.mos is None
+
+
+def test_currency_mismatch_t11_t12_emit_explanatory_note(aapl):
+    adr = dict(aapl)
+    adr["currency_mismatch"] = True
+    adr["financial_currency"] = "TWD"
+    adr["currency"] = "USD"
+
+    oe = compute_owner_earnings(adr)
+    iv = compute_intrinsic_value(adr, oe)
+    t11_score, t11_note = tenet_t11_intrinsic_value(adr, oe, iv)
+    t12_score, t12_note = tenet_t12_margin_of_safety(adr, {"T3": 5, "T7": 5, "T9": 5}, iv)
+
+    assert t11_score == 3
+    assert "TWD" in t11_note and "USD" in t11_note
+    assert t12_score == 2
+    assert "currency mismatch" in t12_note.lower()
+
+
+def test_no_currency_mismatch_field_preserves_old_behavior(aapl):
+    """Fixtures without the currency_mismatch field must score identically
+    to before — confirms the change is backward-compatible."""
+    assert "currency_mismatch" not in aapl
+    iv = compute_intrinsic_value(aapl, compute_owner_earnings(aapl))
+    assert iv.currency_mismatch is False
+
+
 # ── Snapshot test: byte-identical to the golden output ────────────────────
 
 def test_report_matches_golden(fixture_data):

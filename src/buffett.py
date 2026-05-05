@@ -106,6 +106,7 @@ class IntrinsicValueResult:
     g1: Optional[float] = None
     r_dcf: Optional[float] = None
     oe_base: Optional[float] = None
+    currency_mismatch: bool = False
 
 
 def compute_roic(d) -> RoicResult:
@@ -180,6 +181,10 @@ def compute_owner_earnings(d) -> OwnerEarningsResult:
 def compute_intrinsic_value(d, oe_res: OwnerEarningsResult) -> IntrinsicValueResult:
     """Two-stage DCF using owner earnings (or FCF as fallback)."""
     out = IntrinsicValueResult()
+    if d.get('currency_mismatch'):
+        out.currency_mismatch = True
+        return out
+
     shares = d.get('shares') or 0
     price = d.get('price') or 0
     beta = d.get('beta') or 1.0
@@ -604,6 +609,10 @@ def tenet_t10_retained_earnings(d) -> Tuple[int, str]:
 def tenet_t11_intrinsic_value(d, oe: OwnerEarningsResult, iv: IntrinsicValueResult) -> Tuple[int, str]:
     price = d.get('price') or 0
 
+    if iv.currency_mismatch:
+        fc = d.get('financial_currency') or '?'
+        pc = d.get('currency') or '?'
+        return 3, f"Skipped: financials in {fc} but price in {pc} (currency mismatch)"
     if not iv.iv_cons:
         return 3, "Cannot compute DCF (no owner earnings)"
 
@@ -627,6 +636,8 @@ def tenet_t11_intrinsic_value(d, oe: OwnerEarningsResult, iv: IntrinsicValueResu
 
 
 def tenet_t12_margin_of_safety(d, scores: Dict[str, int], iv: IntrinsicValueResult) -> Tuple[int, str]:
+    if iv.currency_mismatch:
+        return 2, "Skipped: currency mismatch (see T11)"
     if not (iv.iv_cons and iv.mos is not None):
         return 2, "IV not available"
 

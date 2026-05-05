@@ -44,6 +44,15 @@ def fetch_ticker(tk):
     eg         = info.get("earningsGrowth") or 0
     bvps       = info.get("bookValue") or 0
 
+    # ── Currency mismatch detection ────────────────────────────────────
+    # ADRs (e.g. TSM) report financials in their home currency (TWD) but
+    # price/shares come back in USD. Mixing the two produces nonsense
+    # owner-earnings, IV, and P/B numbers. Flag it so the scorer can
+    # suppress T11/T12.
+    fin_ccy   = info.get("financialCurrency")
+    price_ccy = info.get("currency")
+    currency_mismatch = bool(fin_ccy and price_ccy and fin_ccy != price_ccy)
+
     # ── Price 5 years ago ──────────────────────────────────────────
     hist5 = t.history(period="5y", interval="1mo")
     price_5yr_ago = float(hist5["Close"].iloc[0]) if not hist5.empty else None
@@ -95,6 +104,8 @@ def fetch_ticker(tk):
         "insider_pct": insider, "debt_total": debt, "cash": cash,
         "peg": peg, "pe_trailing": pe, "sector": sector, "industry": industry,
         "earnings_growth": eg, "book_value_ps": bvps, "price_5yr_ago": price_5yr_ago,
+        "currency": price_ccy, "financial_currency": fin_ccy,
+        "currency_mismatch": currency_mismatch,
         "revenue_series": rev_s, "net_income_series": ni_s,
         "gross_profit_series": gp_s, "operating_income_series": oi_s,
         "ebit_series": ebit_s, "da_series": da_s,
