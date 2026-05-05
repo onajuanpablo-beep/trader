@@ -46,6 +46,12 @@ Stop services:
 docker compose down
 ```
 
+After a fresh clone, run once to enable the notebook-output git filter:
+```bash
+bash scripts/setup-git-filters.sh
+```
+Without this, every notebook re-run produces a noisy diff. The filter (`scripts/nbstripout.py` referenced from `.gitattributes`) clears `outputs` and `execution_count` from `.ipynb` files at commit time. Filter config lives in `.git/config` so it's per-clone, not committed.
+
 ## Source Layout
 
 ```
