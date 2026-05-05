@@ -12,7 +12,7 @@ AI Stock Analyzer and Portfolio Tracker. Uses a local Jupyter notebook dashboard
 - **AI:** Ollama running locally with the `0xroyce/plutus` model
 - **Data:** yfinance for price fetching
 - **UI:** Jupyter notebook (`dashboard.ipynb`) with ipywidgets widgets
-- **Visualization:** Plotly (notebook), Grafana (persistent dashboards at `http://localhost:3000`)
+- **Visualization:** Plotly (notebook), Grafana (persistent dashboards at `http://localhost:3002`)
 - **Config:** python-dotenv, credentials in `.env` (never committed)
 
 ## Running the Project
@@ -36,8 +36,10 @@ for ticker, count in results.items():
 "
 ```
 
-Open the Jupyter dashboard at `http://localhost:8888`, then open `dashboard.ipynb`.
-Open the Grafana dashboard at `http://localhost:3000` (login: `admin` / `admin`).
+Open the Jupyter dashboard at `http://localhost:8889`, then open `dashboard.ipynb`.
+Open the Grafana dashboard at `http://localhost:3002` (login: `admin` / `admin`).
+
+Host ports differ from the in-container ports because they were remapped to avoid conflicts with another local project. The mapping is: jupyter `8889 → 8888`, grafana `3002 → 3000`, timescaledb `5433 → 5432`, ollama `11435 → 11434`.
 
 Stop services:
 ```bash
@@ -54,6 +56,9 @@ src/
   portfolio.py      # Pure logic: prices, holdings, 30-day returns, equity curve
   ai_analysis.py    # analyze_stock(), analyze_portfolio() via Ollama HTTP API
 dashboard.ipynb     # Main UI — imports from src/, renders ipywidgets
+fetch_buffett_data.py  # Pulls fundamentals from yfinance → /tmp/buffett_raw.json
+buffett_score.py       # Reads /tmp/buffett_raw.json and prints a 12-tenet scorecard
+tests/              # pytest suite (currently only portfolio logic)
 grafana/
   provisioning/
     datasources/timescaledb.yml   # Auto-provisions TimescaleDB connection
@@ -68,8 +73,9 @@ docker-compose.yml  # timescaledb + ollama + jupyter + grafana services
 - `data_fetcher.update_stock_data()` deduplicates rows before insert to avoid duplicates on repeated runs. **`data_fetcher.py` has no `__main__` block** — it must be called programmatically (see the populate command above).
 - `portfolio.py` has no side effects — pure functions only, no DB calls. The notebook wires data flow together.
 - Ollama is called via HTTP (not a Python SDK); `ai_analysis.py` handles prompt construction and response parsing.
-- `TICKERS` in `config.py` contains all 12 symbols. KHC, NOC, and NVDA are watchlist-only (0 shares in `DEFAULT_PORTFOLIO_SHARES`).
+- `TICKERS` in `config.py` contains 19 symbols. Active holdings: AAPL, V, RKLB, QQQ, IJR, JOBY, NVDA, KHC, NOC, DIA, TSM, SPY. Watchlist-only (0 shares in `DEFAULT_PORTFOLIO_SHARES`): MSFT, GOOGL, AMZN, META, TSLA, JPM, UNH.
 - Grafana dashboards are provisioned from files — edits made in the UI are lost on restart unless the JSON file is updated.
+- The Buffett scorecard is a **separate data pipeline** from the price DB. `fetch_buffett_data.py` writes `/tmp/buffett_raw.json` from `yfinance.Ticker(...).info` + financial statements; `buffett_score.py` reads that file. Neither uses TimescaleDB. Run order: `python fetch_buffett_data.py && python buffett_score.py`.
 
 ## Known Gotchas
 
@@ -104,9 +110,9 @@ Running `docker compose up` from a different directory with overlapping port map
 
 ```
 DB_HOST=localhost
-DB_PORT=5432
+DB_PORT=5433
 DB_NAME=trader
 DB_USER=trader
 DB_PASSWORD=<secret>
-OLLAMA_HOST=http://localhost:11434
+OLLAMA_HOST=http://localhost:11435
 ```
