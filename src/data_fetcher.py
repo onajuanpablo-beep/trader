@@ -1,6 +1,8 @@
 import pandas as pd
 import yfinance as yf
+from requests.exceptions import RequestException
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 
 def update_stock_data(engine, tickers, period="2y"):
@@ -8,21 +10,26 @@ def update_stock_data(engine, tickers, period="2y"):
     for ticker in tickers:
         try:
             df = yf.download(ticker, period=period, auto_adjust=True, progress=False)
-            if df.empty:
-                results[ticker] = 0
-                continue
+        except RequestException as e:
+            results[ticker] = f"ERROR fetch: {e.__class__.__name__}: {e}"
+            continue
 
-            # Flatten MultiIndex columns returned by yfinance 0.2+ for single tickers
-            if isinstance(df.columns, pd.MultiIndex):
-                df.columns = df.columns.get_level_values(0)
+        if df.empty:
+            results[ticker] = 0
+            continue
 
-            df = df.rename(columns=str.lower)
-            df.index.name = "time"
-            df = df.reset_index()[["time", "open", "high", "low", "close", "volume"]]
-            df["ticker"] = ticker
-            df["time"] = pd.to_datetime(df["time"]).dt.tz_localize("UTC")
+        # Flatten MultiIndex columns returned by yfinance 0.2+ for single tickers
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
 
-            rows = df.to_dict("records")
+        df = df.rename(columns=str.lower)
+        df.index.name = "time"
+        df = df.reset_index()[["time", "open", "high", "low", "close", "volume"]]
+        df["ticker"] = ticker
+        df["time"] = pd.to_datetime(df["time"]).dt.tz_localize("UTC")
+
+        rows = df.to_dict("records")
+        try:
             with engine.begin() as conn:
                 conn.execute(
                     text("""
@@ -34,8 +41,9 @@ def update_stock_data(engine, tickers, period="2y"):
                     """),
                     rows,
                 )
-            results[ticker] = len(rows)
-        except Exception as e:
-            results[ticker] = f"ERROR: {e}"
+        except SQLAlchemyError as e:
+            results[ticker] = f"ERROR db: {e.__class__.__name__}"
+            continue
+        results[ticker] = len(rows)
 
     return results
