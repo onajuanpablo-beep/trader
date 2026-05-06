@@ -66,7 +66,7 @@ def compute_30d_returns(engine, tickers):
         return pd.read_sql(query, conn, params={"tickers": tickers})
 
 
-def compute_equity_curve(engine, portfolio_shares):
+def compute_equity_curve(engine, portfolio_shares, days=730):
     tickers = [t for t, s in portfolio_shares.items() if s > 0]
     if not tickers:
         return pd.DataFrame(columns=["time", "portfolio_value"])
@@ -75,10 +75,11 @@ def compute_equity_curve(engine, portfolio_shares):
         SELECT time, ticker, close
         FROM stock_prices
         WHERE ticker = ANY(:tickers)
+          AND time >= NOW() - INTERVAL '1 day' * :days
         ORDER BY time
     """)
     with engine.connect() as conn:
-        df = pd.read_sql(query, conn, params={"tickers": tickers})
+        df = pd.read_sql(query, conn, params={"tickers": tickers, "days": days})
 
     if df.empty:
         return pd.DataFrame(columns=["time", "portfolio_value"])
