@@ -6,14 +6,18 @@ its own function returning (score, note). Cross-tenet shared computations
 (ROIC/WACC, owner earnings, DCF intrinsic value) are factored out into
 their own helpers so each tenet stays testable.
 """
+import os
 import statistics
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
-# ── Constants ──────────────────────────────────────────────────────────────
+# ── Market assumptions ─────────────────────────────────────────────────────
+# These feed every WACC and DCF, so a stale value silently distorts T3, T4,
+# T8, T11, T12. Override via env at runtime; bump the defaults when they
+# drift far from current. Defaults last reviewed 2026-04.
 
-RF = 0.043   # Risk-free rate
-ERP = 0.055  # Equity risk premium
+RF = float(os.getenv("BUFFETT_RF", "0.043"))    # 10y Treasury yield
+ERP = float(os.getenv("BUFFETT_ERP", "0.055"))  # Equity risk premium
 
 WEIGHTS: Dict[str, float] = {
     'T1': 0.05, 'T2': 0.08, 'T3': 0.10, 'T4': 0.07, 'T5': 0.03, 'T6': 0.03,
