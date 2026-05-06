@@ -24,7 +24,7 @@
         {
           "datasource": { "type": "postgres", "uid": "timescaledb" },
           "format": "time_series",
-          "rawSql": "SELECT time AS \"time\", close AS \"close\", ticker FROM stock_prices WHERE $__timeFilter(time) ORDER BY time",
+          "rawSql": "SELECT time AS \"time\", close AS \"value\", ticker AS metric FROM stock_prices WHERE $__timeFilter(time) ORDER BY time, ticker",
           "refId": "A"
         }
       ],
@@ -81,7 +81,7 @@
         {
           "datasource": { "type": "postgres", "uid": "timescaledb" },
           "format": "time_series",
-          "rawSql": "SELECT time AS \"time\", high - low AS \"daily_range\", ticker FROM stock_prices WHERE $__timeFilter(time) ORDER BY time",
+          "rawSql": "SELECT time AS \"time\", high - low AS \"value\", ticker AS metric FROM stock_prices WHERE $__timeFilter(time) ORDER BY time, ticker",
           "refId": "A"
         }
       ],
