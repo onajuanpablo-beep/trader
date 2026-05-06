@@ -21,11 +21,10 @@ def init_table(engine):
                 PRIMARY KEY (time, ticker)
             )
         """))
-        # Create TimescaleDB hypertable if the extension is available.
-        # Silently ignored on plain PostgreSQL.
-        try:
+        has_timescale = conn.execute(text(
+            "SELECT 1 FROM pg_extension WHERE extname = 'timescaledb'"
+        )).scalar() is not None
+        if has_timescale:
             conn.execute(text(
                 "SELECT create_hypertable('stock_prices', 'time', if_not_exists => TRUE)"
             ))
-        except Exception:
-            pass
