@@ -17,7 +17,7 @@ AI Stock Analyzer and Portfolio Tracker. Uses a local Jupyter notebook dashboard
 
 ## Running the Project
 
-Start all services (TimescaleDB, Ollama, Jupyter, Grafana):
+Start all services (TimescaleDB, Ollama, Jupyter, Grafana, cron):
 ```bash
 docker compose up -d
 ```
@@ -46,6 +46,17 @@ Stop services:
 docker compose down
 ```
 
+### Daily price refresh (cron sidecar)
+
+The `cron` service reuses the `trader-jupyter:v2` image and runs `scripts/cron_loop.py`, a pure-Python scheduler that sleeps until the next Mon-Fri 21:30 UTC (~30 min after NYSE close) and shells out to `scripts/refresh_prices.py`. The job calls `update_stock_data()` across all `TICKERS` and exits non-zero on any per-ticker error so failures show up in the logs.
+
+```bash
+docker compose logs -f cron        # tail the schedule + run output
+docker compose exec cron python scripts/refresh_prices.py   # run on demand
+```
+
+Schedule constants live at the top of `scripts/cron_loop.py` (`RUN_HOUR_UTC`, `RUN_MIN_UTC`). To change cadence (e.g. add weekend runs or move the time), edit those — no compose changes needed.
+
 After a fresh clone, run once to enable the notebook-output git filter:
 ```bash
 bash scripts/setup-git-filters.sh
@@ -65,11 +76,16 @@ dashboard.ipynb     # Main UI — imports from src/, renders ipywidgets
 fetch_buffett_data.py  # Pulls fundamentals from yfinance → /tmp/buffett_raw.json
 buffett_score.py       # Reads /tmp/buffett_raw.json and prints a 12-tenet scorecard
 tests/              # pytest suite (currently only portfolio logic)
+scripts/
+  cron_loop.py      # weekday scheduler that fires refresh_prices at 21:30 UTC
+  refresh_prices.py # one-shot price refresh job (used by cron sidecar + ad-hoc)
+  nbstripout.py     # notebook-output stripper (git clean filter)
+  setup-git-filters.sh  # one-time wiring of the stripout filter
 grafana/
   provisioning/
     datasources/timescaledb.yml   # Auto-provisions TimescaleDB connection
     dashboards/stock-analyzer.json  # Main Grafana dashboard definition
-docker-compose.yml  # timescaledb + ollama + jupyter + grafana services
+docker-compose.yml  # timescaledb + ollama + jupyter + grafana + cron services
 .env.example        # Template; copy to .env and fill in credentials
 ```
 
@@ -82,6 +98,7 @@ docker-compose.yml  # timescaledb + ollama + jupyter + grafana services
 - `TICKERS` in `config.py` contains 19 symbols. Active holdings live in `DEFAULT_PORTFOLIO_SHARES` (12 tickers); the rest are watchlist-only (price-tracked, no position). To move a ticker between the two, add or remove the `DEFAULT_PORTFOLIO_SHARES` entry — there's no longer a redundant "0 shares" convention.
 - Grafana dashboards are provisioned from files — edits made in the UI are lost on restart unless the JSON file is updated.
 - The Buffett scorecard is a **separate data pipeline** from the price DB. `fetch_buffett_data.py` writes `/tmp/buffett_raw.json` from `yfinance.Ticker(...).info` + financial statements; `buffett_score.py` reads that file. Neither uses TimescaleDB. Run order: `python fetch_buffett_data.py && python buffett_score.py`.
+- The `cron` sidecar service runs the daily price refresh — see "Daily price refresh" above. It sets `PYTHONPATH=/home/jovyan/work` so scripts under `scripts/` can `from src.* import` without being inside the package root.
 
 ## Known Gotchas
 
