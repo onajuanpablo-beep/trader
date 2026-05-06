@@ -79,7 +79,7 @@ docker-compose.yml  # timescaledb + ollama + jupyter + grafana services
 - `data_fetcher.update_stock_data()` deduplicates rows before insert to avoid duplicates on repeated runs. **`data_fetcher.py` has no `__main__` block** — it must be called programmatically (see the populate command above).
 - `portfolio.py` has no side effects — pure functions only, no DB calls. The notebook wires data flow together.
 - Ollama is called via HTTP (not a Python SDK); `ai_analysis.py` handles prompt construction and response parsing.
-- `TICKERS` in `config.py` contains 19 symbols. Active holdings: AAPL, V, RKLB, QQQ, IJR, JOBY, NVDA, KHC, NOC, DIA, TSM, SPY. Watchlist-only (0 shares in `DEFAULT_PORTFOLIO_SHARES`): MSFT, GOOGL, AMZN, META, TSLA, JPM, UNH.
+- `TICKERS` in `config.py` contains 19 symbols. Active holdings live in `DEFAULT_PORTFOLIO_SHARES` (12 tickers); the rest are watchlist-only (price-tracked, no position). To move a ticker between the two, add or remove the `DEFAULT_PORTFOLIO_SHARES` entry — there's no longer a redundant "0 shares" convention.
 - Grafana dashboards are provisioned from files — edits made in the UI are lost on restart unless the JSON file is updated.
 - The Buffett scorecard is a **separate data pipeline** from the price DB. `fetch_buffett_data.py` writes `/tmp/buffett_raw.json` from `yfinance.Ticker(...).info` + financial statements; `buffett_score.py` reads that file. Neither uses TimescaleDB. Run order: `python fetch_buffett_data.py && python buffett_score.py`.
 

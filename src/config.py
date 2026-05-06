@@ -16,6 +16,8 @@ TICKERS = [
     "RKLB", "JOBY", "TSM", "DIA", "SPY", "IJR", "QQQ",
 ]
 
+# Active holdings only. Tickers in TICKERS but absent here are watchlist-only
+# (price-tracked, no position).
 DEFAULT_PORTFOLIO_SHARES = {
     "AAPL":   50.994,
     "NOC":    15,
@@ -28,15 +30,7 @@ DEFAULT_PORTFOLIO_SHARES = {
     "RKLB":   87,
     "IJR":    68.178,
     "QQQ":    42.495,
-    # watchlist only
-    "MSFT":    0,
-    "GOOGL":   0,
-    "AMZN":    0,
-    "META":    0,
-    "TSLA":    0,
-    "JPM":     0,
     "V":      76,
-    "UNH":     0,
 }
 
 CASH_BALANCE = 7.84
