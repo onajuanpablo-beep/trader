@@ -57,6 +57,25 @@ services:
     command: >
       start-notebook.sh
 
+  cron:
+    image: trader-jupyter:v2
+    restart: unless-stopped
+    volumes:
+      - .:/home/jovyan/work
+    working_dir: /home/jovyan/work
+    environment:
+      - DB_HOST=timescaledb
+      - DB_PORT=5432
+      - DB_NAME=trader
+      - DB_USER=trader
+      - DB_PASSWORD=${DB_PASSWORD}
+      - PYTHONUNBUFFERED=1
+      - PYTHONPATH=/home/jovyan/work
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    command: ["python", "scripts/cron_loop.py"]
+
   grafana:
     image: grafana/grafana:latest
     container_name: trader-grafana
