@@ -9,6 +9,7 @@ def test_get_engine_builds_postgresql_url():
     from src import database
     from src.config import DB_USER, DB_HOST, DB_PORT, DB_NAME
 
+    database.get_engine.cache_clear()
     with patch("src.database.create_engine") as mock_create:
         database.get_engine()
 
@@ -17,6 +18,18 @@ def test_get_engine_builds_postgresql_url():
     assert url.startswith("postgresql+psycopg2://")
     assert DB_USER in url
     assert f"@{DB_HOST}:{DB_PORT}/{DB_NAME}" in url
+
+
+def test_get_engine_returns_same_instance_on_repeat_calls():
+    from src import database
+
+    database.get_engine.cache_clear()
+    with patch("src.database.create_engine", return_value=object()) as mock_create:
+        first = database.get_engine()
+        second = database.get_engine()
+
+    assert first is second
+    mock_create.assert_called_once()
 
 
 # ── init_table ─────────────────────────────────────────────────────────────
