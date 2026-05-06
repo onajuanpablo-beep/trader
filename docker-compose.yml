@@ -74,6 +74,8 @@ services:
     depends_on:
       timescaledb:
         condition: service_healthy
+    healthcheck:
+      disable: true
     command: ["python", "scripts/cron_loop.py"]
 
   grafana:
