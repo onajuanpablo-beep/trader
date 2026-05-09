@@ -10,6 +10,8 @@ from dataclasses import dataclass
 
 from sqlalchemy import text
 
+from src.portfolio import get_latest_prices
+
 
 @dataclass
 class PriceAlert:
@@ -22,15 +24,8 @@ class PriceAlert:
 def _latest_prices(engine, tickers: list[str]) -> dict[str, float]:
     if not tickers:
         return {}
-    sql = text("""
-        SELECT DISTINCT ON (ticker) ticker, close
-        FROM stock_prices
-        WHERE ticker = ANY(:tickers)
-        ORDER BY ticker, time DESC
-    """)
-    with engine.connect() as conn:
-        rows = conn.execute(sql, {"tickers": tickers}).all()
-    return {r.ticker: float(r.close) for r in rows}
+    df = get_latest_prices(engine, tickers)
+    return dict(zip(df["ticker"], df["close"].astype(float)))
 
 
 def _load_state(engine) -> dict[str, bool]:

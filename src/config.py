@@ -17,20 +17,17 @@ TICKERS = [
 ]
 
 # Active holdings only. Tickers in TICKERS but absent here are watchlist-only
-# (price-tracked, no position).
-DEFAULT_PORTFOLIO_SHARES = {
-    "JOBY":   33,
-    "NOC":    15,
-    "V":      76,
+# (price-tracked, no position). `cost_basis` is the average price paid per share,
+# used by the price/cost ratio panel and the rising-edge alert.
+# Single source of truth — DEFAULT_PORTFOLIO_SHARES and PRICE_PAID below are
+# derived so they cannot drift apart.
+PORTFOLIO = {
+    "JOBY": {"shares": 33, "cost_basis":  14.38},
+    "NOC":  {"shares": 15, "cost_basis": 592.53},
+    "V":    {"shares": 76, "cost_basis": 321.45},
 }
 
-# Average cost basis per share for each holding. Used for the price/cost ratio
-# panel and the rising-edge alert that fires when current price first crosses
-# above the price paid.
-PRICE_PAID = {
-    "JOBY":  14.38,
-    "NOC":  592.53,
-    "V":    321.45,
-}
+DEFAULT_PORTFOLIO_SHARES = {t: p["shares"]     for t, p in PORTFOLIO.items()}
+PRICE_PAID               = {t: p["cost_basis"] for t, p in PORTFOLIO.items()}
 
 CASH_BALANCE = 82735.41

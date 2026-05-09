@@ -1,3 +1,10 @@
+x-db-env: &db-env
+  DB_HOST: timescaledb
+  DB_PORT: 5432
+  DB_NAME: trader
+  DB_USER: trader
+  DB_PASSWORD: ${DB_PASSWORD}
+
 services:
   timescaledb:
     image: timescale/timescaledb:latest-pg16
@@ -40,15 +47,11 @@ services:
       - .:/home/jovyan/work
     working_dir: /home/jovyan/work
     environment:
-      - DB_HOST=timescaledb
-      - DB_PORT=5432
-      - DB_NAME=trader
-      - DB_USER=trader
-      - DB_PASSWORD=${DB_PASSWORD}
-      - OLLAMA_HOST=http://ollama:11434
+      <<: *db-env
+      OLLAMA_HOST: http://ollama:11434
       # Optional: set in .env to make the token explicit.
       # If not set, Jupyter will generate a secure token by default.
-      - JUPYTER_TOKEN=${JUPYTER_TOKEN}
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN}
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -67,19 +70,15 @@ services:
       - .:/home/jovyan/work
     working_dir: /home/jovyan/work
     environment:
-      - DB_HOST=timescaledb
-      - DB_PORT=5432
-      - DB_NAME=trader
-      - DB_USER=trader
-      - DB_PASSWORD=${DB_PASSWORD}
-      - PYTHONUNBUFFERED=1
-      - PYTHONPATH=/home/jovyan/work
-      - SMTP_HOST=${SMTP_HOST:-}
-      - SMTP_PORT=${SMTP_PORT:-587}
-      - SMTP_USER=${SMTP_USER:-}
-      - SMTP_PASS=${SMTP_PASS:-}
-      - ALERT_EMAIL_FROM=${ALERT_EMAIL_FROM:-}
-      - ALERT_EMAIL_TO=${ALERT_EMAIL_TO:-}
+      <<: *db-env
+      PYTHONUNBUFFERED: 1
+      PYTHONPATH: /home/jovyan/work
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      ALERT_EMAIL_FROM: ${ALERT_EMAIL_FROM:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
     depends_on:
       timescaledb:
         condition: service_healthy
