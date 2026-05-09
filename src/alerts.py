@@ -52,15 +52,22 @@ def _save_state(engine, ticker: str, above_one: bool, ratio: float) -> None:
         conn.execute(sql, {"ticker": ticker, "above": above_one, "ratio": ratio})
 
 
-def detect_rising_edges(engine, price_paid: dict[str, float]) -> list[PriceAlert]:
+def detect_rising_edges(
+    engine,
+    price_paid: dict[str, float],
+    latest_prices: dict[str, float] | None = None,
+) -> list[PriceAlert]:
     """Compare each ticker's latest close to its cost basis and return alerts
     for tickers that just transitioned to ratio > 1 since the last check.
     Always persists the new state regardless of whether an alert fires.
+
+    `latest_prices` overrides the stock_prices DB lookup; pass it when
+    you have fresher (e.g., intraday) quotes than the daily bars.
     """
     if not price_paid:
         return []
     tickers = sorted(price_paid)
-    latest = _latest_prices(engine, tickers)
+    latest = latest_prices if latest_prices is not None else _latest_prices(engine, tickers)
     prior = _load_state(engine)
     triggered: list[PriceAlert] = []
     for ticker in tickers:

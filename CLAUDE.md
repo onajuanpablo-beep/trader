@@ -46,13 +46,21 @@ Stop services:
 docker compose down
 ```
 
-### Daily refresh jobs (cron sidecar)
+### Cron schedules (cron sidecar)
 
-The `cron` service runs its own image (`trader-cron:v1`, built from `.docker/cron/Dockerfile` on top of `mcr.microsoft.com/playwright/python` so Chromium is available for the Capitol Trades scraper). It runs `scripts/cron_loop.py`, a pure-Python scheduler that sleeps until the next Mon-Fri 21:30 UTC (~30 min after NYSE close) and runs each job in `DAILY_JOBS` in order:
+The `cron` service runs its own image (`trader-cron:v1`, built from `.docker/cron/Dockerfile` on top of `mcr.microsoft.com/playwright/python` so Chromium is available for the Capitol Trades scraper). It runs `scripts/cron_loop.py`, a pure-Python dual-schedule scheduler:
+
+**Daily slot — Mon-Fri 21:30 UTC (~30 min after NYSE close)** runs every job in `DAILY_JOBS` in order:
 
 1. `scripts/refresh_prices.py` — calls `update_stock_data()` across all `TICKERS`.
 2. `scripts/refresh_capitol_trades.py` — scrapes capitoltrades.com via Playwright/Chromium for every ticker in `DEFAULT_PORTFOLIO_SHARES`, upserts into `congressional_trades`.
-3. `scripts/check_alerts.py` — checks each holding's latest price against `PRICE_PAID`; emails on rising-edge transitions (ratio crosses above 1).
+3. `scripts/check_alerts.py` — checks each holding's latest closing price against `PRICE_PAID`; emails on rising-edge transitions.
+
+**Intraday slot — every 30 min during NYSE hours (Mon-Fri 9:30-16:00 ET)** runs `INTRADAY_JOBS`:
+
+1. `scripts/check_alerts.py --live` — fetches intraday quotes from yfinance via `src/live_prices.py` instead of the daily-bar `stock_prices` table, so the rising-edge alert fires within ~30 min of an actual price crossing rather than waiting for end-of-day.
+
+The intraday and daily slots share the same `price_alert_state` table for dedup, so you only get one email per crossing regardless of which schedule catches it. Market hours use `America/New_York` so DST is handled automatically.
 
 Each job exits non-zero on any per-ticker error so failures surface in the logs.
 
@@ -61,11 +69,12 @@ docker compose logs -f cron        # tail the schedule + run output
 docker compose exec cron python scripts/refresh_prices.py            # run prices on demand
 docker compose exec cron python scripts/refresh_capitol_trades.py    # run trade scraper on demand
 docker compose exec cron python scripts/refresh_capitol_trades.py --debug  # log captured payload shapes
-docker compose exec cron python scripts/check_alerts.py              # check + send alerts on demand
+docker compose exec cron python scripts/check_alerts.py              # EOD-style alert check (uses stock_prices)
+docker compose exec cron python scripts/check_alerts.py --live       # intraday alert check (uses yfinance)
 docker compose exec cron python scripts/check_alerts.py --test       # send a test email to verify SMTP
 ```
 
-Schedule constants live at the top of `scripts/cron_loop.py` (`RUN_HOUR_UTC`, `RUN_MIN_UTC`, `DAILY_JOBS`). To change cadence or add a job, edit those — no compose changes needed.
+Schedule constants live at the top of `scripts/cron_loop.py` (`DAILY_RUN_HOUR_UTC`, `DAILY_RUN_MIN_UTC`, `MARKET_OPEN_ET`, `MARKET_CLOSE_ET`, `DAILY_JOBS`, `INTRADAY_JOBS`). To change cadence, market hours, or add a job, edit those — no compose changes needed. After editing, `docker compose restart cron` so the running Python process picks up the change (the volume mount updates the file but doesn't restart the process).
 
 ### Capitol Trades scraper
 
@@ -92,6 +101,7 @@ src/
   ai_analysis.py    # analyze_stock(), analyze_portfolio() via Ollama HTTP API
   capitol_trades.py # Playwright scraper for capitoltrades.com per ticker
   alerts.py         # rising-edge detection for price/cost ratio
+  live_prices.py    # yfinance intraday quote helper (used by --live alert mode)
   notifications.py  # SMTP email sender (reads SMTP_* from env)
 dashboard.ipynb     # Main UI — imports from src/, renders ipywidgets
 fetch_buffett_data.py  # Pulls fundamentals from yfinance → /tmp/buffett_raw.json

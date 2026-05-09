@@ -4,7 +4,10 @@ and sends one email summarizing all triggers. Always persists the new
 state, even when SMTP isn't configured, so reconfiguring email later
 doesn't suddenly fire historic edges.
 
-Run with --test to send a verification email regardless of state.
+Flags:
+  --test  Send a verification email regardless of state.
+  --live  Pull intraday quotes from yfinance instead of stock_prices, so the
+          every-30-min market-hours run sees fresh data.
 """
 import sys
 from datetime import datetime, timezone
@@ -12,6 +15,7 @@ from datetime import datetime, timezone
 from src.alerts import detect_rising_edges
 from src.config import PRICE_PAID
 from src.database import get_engine, init_price_alert_state_table
+from src.live_prices import get_live_prices
 from src.notifications import is_configured, send_email
 
 
@@ -47,7 +51,15 @@ def main() -> int:
         print(f"[check_alerts] test send result: {ok}", flush=True)
         return 0 if ok else 1
 
-    alerts = detect_rising_edges(engine, PRICE_PAID)
+    live_prices = None
+    if "--live" in sys.argv:
+        live_prices = get_live_prices(sorted(PRICE_PAID))
+        print(f"[check_alerts] live prices: {live_prices}", flush=True)
+        missing = [t for t in PRICE_PAID if t not in live_prices]
+        if missing:
+            print(f"[check_alerts] live fetch missing {missing}; those tickers will be skipped", flush=True)
+
+    alerts = detect_rising_edges(engine, PRICE_PAID, latest_prices=live_prices)
     if not alerts:
         print("[check_alerts] no rising-edge transitions", flush=True)
         return 0

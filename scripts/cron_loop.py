@@ -1,6 +1,11 @@
 """
-Minimal weekday scheduler. Sleeps until the next Mon-Fri 21:30 UTC
-(~30 min after NYSE close), runs each daily job in order, repeats.
+Dual-schedule weekday scheduler.
+
+* Daily slot at 21:30 UTC (Mon-Fri, ~30 min after NYSE close): runs the full
+  refresh + alert pipeline (`DAILY_JOBS`).
+* Intraday slot every 30 minutes during NYSE market hours (Mon-Fri,
+  9:30-16:00 ET): runs `INTRADAY_JOBS` — currently just the live alert check.
+  ET is used (not UTC) so DST is handled correctly.
 
 Stdout is line-buffered so `docker compose logs -f cron` stays live.
 """
@@ -8,36 +13,86 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
-RUN_HOUR_UTC = 21
-RUN_MIN_UTC = 30
+ET = ZoneInfo("America/New_York")
 
-DAILY_JOBS = [
-    "scripts/refresh_prices.py",
-    "scripts/refresh_capitol_trades.py",
-    "scripts/check_alerts.py",
+DAILY_RUN_HOUR_UTC = 21
+DAILY_RUN_MIN_UTC = 30
+DAILY_JOBS: list[list[str]] = [
+    ["scripts/refresh_prices.py"],
+    ["scripts/refresh_capitol_trades.py"],
+    ["scripts/check_alerts.py"],
+]
+
+MARKET_OPEN_ET = (9, 30)
+MARKET_CLOSE_ET = (16, 0)
+INTRADAY_JOBS: list[list[str]] = [
+    ["scripts/check_alerts.py", "--live"],
 ]
 
 
-def next_run(now: datetime) -> datetime:
-    target = now.replace(hour=RUN_HOUR_UTC, minute=RUN_MIN_UTC, second=0, microsecond=0)
-    if target <= now:
+def _next_daily(now_utc: datetime) -> datetime:
+    target = now_utc.replace(
+        hour=DAILY_RUN_HOUR_UTC, minute=DAILY_RUN_MIN_UTC, second=0, microsecond=0
+    )
+    if target <= now_utc:
         target += timedelta(days=1)
-    while target.weekday() >= 5:  # 5=Sat, 6=Sun
+    while target.weekday() >= 5:  # Sat/Sun
         target += timedelta(days=1)
     return target
+
+
+def _next_intraday(now_utc: datetime) -> datetime:
+    """Next Mon-Fri :00 or :30 ET strictly after now, within 9:30-16:00 ET."""
+    now_et = now_utc.astimezone(ET)
+    candidate = now_et.replace(second=0, microsecond=0)
+    # Advance to the next :00 or :30 boundary strictly after now
+    if candidate.minute < 30:
+        candidate = candidate.replace(minute=30)
+    else:
+        candidate = (candidate + timedelta(hours=1)).replace(minute=0)
+    while candidate <= now_et:
+        candidate += timedelta(minutes=30)
+
+    while True:
+        if candidate.weekday() < 5:
+            open_today = candidate.replace(
+                hour=MARKET_OPEN_ET[0], minute=MARKET_OPEN_ET[1], second=0, microsecond=0
+            )
+            close_today = candidate.replace(
+                hour=MARKET_CLOSE_ET[0], minute=MARKET_CLOSE_ET[1], second=0, microsecond=0
+            )
+            if candidate < open_today:
+                candidate = open_today
+                continue
+            if candidate <= close_today:
+                return candidate.astimezone(timezone.utc)
+        # Past close or weekend → jump to next morning open and re-check
+        candidate = (candidate + timedelta(days=1)).replace(
+            hour=MARKET_OPEN_ET[0], minute=MARKET_OPEN_ET[1], second=0, microsecond=0
+        )
+
+
+def _run(jobs: list[list[str]]) -> None:
+    for job in jobs:
+        print(f"[cron] running {' '.join(job)}", flush=True)
+        subprocess.run([sys.executable, *job], check=False)
 
 
 def main() -> int:
     while True:
         now = datetime.now(timezone.utc)
-        target = next_run(now)
+        next_daily = _next_daily(now)
+        next_intraday = _next_intraday(now)
+        if next_intraday < next_daily:
+            target, kind, jobs = next_intraday, "intraday", INTRADAY_JOBS
+        else:
+            target, kind, jobs = next_daily, "daily", DAILY_JOBS
         secs = (target - now).total_seconds()
-        print(f"[cron] sleeping {secs:.0f}s until {target.isoformat()}", flush=True)
-        time.sleep(secs)
-        for job in DAILY_JOBS:
-            print(f"[cron] running {job}", flush=True)
-            subprocess.run([sys.executable, job], check=False)
+        print(f"[cron] sleeping {secs:.0f}s until {kind} fire at {target.isoformat()}", flush=True)
+        time.sleep(max(secs, 0))
+        _run(jobs)
 
 
 if __name__ == "__main__":
