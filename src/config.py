@@ -19,18 +19,9 @@ TICKERS = [
 # Active holdings only. Tickers in TICKERS but absent here are watchlist-only
 # (price-tracked, no position).
 DEFAULT_PORTFOLIO_SHARES = {
-    "AAPL":   50.994,
-    "NOC":    15,
     "JOBY":   33,
-    "NVDA":   27,
-    "KHC":    54,
-    "TSM":     8.188,
-    "DIA":    10.516,
-    "SPY":     6.709,
-    "RKLB":   87,
-    "IJR":    68.178,
-    "QQQ":    42.495,
+    "NOC":    15,
     "V":      76,
 }
 
-CASH_BALANCE = 7.84
+CASH_BALANCE = 82735.41
