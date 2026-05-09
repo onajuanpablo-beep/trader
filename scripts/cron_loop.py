@@ -15,6 +15,7 @@ RUN_MIN_UTC = 30
 DAILY_JOBS = [
     "scripts/refresh_prices.py",
     "scripts/refresh_capitol_trades.py",
+    "scripts/check_alerts.py",
 ]
 
 

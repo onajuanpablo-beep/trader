@@ -33,6 +33,19 @@ def init_table(engine):
             ))
 
 
+def init_price_alert_state_table(engine):
+    """Tracks per-ticker rising-edge dedup state for the price/cost alert."""
+    with engine.begin() as conn:
+        conn.execute(text("""
+            CREATE TABLE IF NOT EXISTS price_alert_state (
+                ticker          TEXT PRIMARY KEY,
+                last_above_one  BOOLEAN NOT NULL,
+                last_ratio      DOUBLE PRECISION,
+                last_check      TIMESTAMPTZ DEFAULT now()
+            )
+        """))
+
+
 def init_congressional_trades_table(engine):
     with engine.begin() as conn:
         conn.execute(text("""

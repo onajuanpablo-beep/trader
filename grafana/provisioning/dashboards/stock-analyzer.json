@@ -92,6 +92,58 @@
       "datasource": { "type": "postgres", "uid": "timescaledb" },
       "fieldConfig": {
         "defaults": {
+          "custom": { "align": "right", "displayMode": "auto" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1.0 }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Ratio" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "color-background", "mode": "basic" } },
+              { "id": "decimals", "value": 4 }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Gain %" },
+            "properties": [
+              { "id": "unit", "value": "percent" },
+              { "id": "decimals", "value": 2 }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Current" },
+            "properties": [{ "id": "unit", "value": "currencyUSD" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Paid" },
+            "properties": [{ "id": "unit", "value": "currencyUSD" }]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "id": 5,
+      "options": { "showHeader": true, "sortBy": [{ "displayName": "Ratio", "desc": true }] },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "timescaledb" },
+          "format": "table",
+          "rawSql": "WITH paid (ticker, price_paid) AS (VALUES ('JOBY'::TEXT, 14.38), ('NOC', 592.53), ('V', 321.45)), latest AS (SELECT DISTINCT ON (ticker) ticker, close FROM stock_prices WHERE ticker IN ('JOBY','NOC','V') ORDER BY ticker, time DESC) SELECT l.ticker AS \"Ticker\", l.close AS \"Current\", p.price_paid AS \"Paid\", ROUND((l.close / p.price_paid)::numeric, 4) AS \"Ratio\", ROUND(((l.close - p.price_paid) / p.price_paid * 100)::numeric, 2) AS \"Gain %\" FROM paid p JOIN latest l USING (ticker) ORDER BY \"Ratio\" DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Price / Cost Basis",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "timescaledb" },
+      "fieldConfig": {
+        "defaults": {
           "custom": { "align": "left", "displayMode": "auto" }
         },
         "overrides": [
@@ -104,8 +156,8 @@
           }
         ]
       },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 24 },
-      "id": 5,
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "id": 6,
       "options": { "showHeader": true, "sortBy": [{ "displayName": "Disclosed", "desc": true }] },
       "targets": [
         {

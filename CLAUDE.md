@@ -52,6 +52,7 @@ The `cron` service runs its own image (`trader-cron:v1`, built from `.docker/cro
 
 1. `scripts/refresh_prices.py` — calls `update_stock_data()` across all `TICKERS`.
 2. `scripts/refresh_capitol_trades.py` — scrapes capitoltrades.com via Playwright/Chromium for every ticker in `DEFAULT_PORTFOLIO_SHARES`, upserts into `congressional_trades`.
+3. `scripts/check_alerts.py` — checks each holding's latest price against `PRICE_PAID`; emails on rising-edge transitions (ratio crosses above 1).
 
 Each job exits non-zero on any per-ticker error so failures surface in the logs.
 
@@ -60,6 +61,8 @@ docker compose logs -f cron        # tail the schedule + run output
 docker compose exec cron python scripts/refresh_prices.py            # run prices on demand
 docker compose exec cron python scripts/refresh_capitol_trades.py    # run trade scraper on demand
 docker compose exec cron python scripts/refresh_capitol_trades.py --debug  # log captured payload shapes
+docker compose exec cron python scripts/check_alerts.py              # check + send alerts on demand
+docker compose exec cron python scripts/check_alerts.py --test       # send a test email to verify SMTP
 ```
 
 Schedule constants live at the top of `scripts/cron_loop.py` (`RUN_HOUR_UTC`, `RUN_MIN_UTC`, `DAILY_JOBS`). To change cadence or add a job, edit those — no compose changes needed.
@@ -67,6 +70,10 @@ Schedule constants live at the top of `scripts/cron_loop.py` (`RUN_HOUR_UTC`, `R
 ### Capitol Trades scraper
 
 `src/capitol_trades.py` uses Playwright (Chromium) because `bff.capitoltrades.com` is behind a CloudFront WAF that 503s plain HTTP. The scraper opens each ticker's page, listens for bff JSON responses, normalizes them, and upserts into `congressional_trades`. The schema uses `UNIQUE NULLS NOT DISTINCT` (Postgres 15+) on `(politician, ticker, traded_date, transaction_type, amount_label)` so daily reruns are idempotent. The scraper's field mapping is defensive — bff response shape is undocumented, so `_normalize_record()` tries multiple key paths. If a future site change empties the table, run with `--debug` to log captured payload shapes.
+
+### Price/cost alerts
+
+`PRICE_PAID` in `config.py` holds the average cost basis per holding. `src/alerts.py` compares each ticker's latest close against `PRICE_PAID`, and `src/notifications.py` ships the trigger via SMTP (Gmail App Password works fine). `scripts/check_alerts.py` is the orchestrator and runs as the third job in `DAILY_JOBS`. Alert dedup is rising-edge-only — the `price_alert_state` table records `last_above_one` per ticker, and an email fires only when a ticker transitions from `<=1` to `>1` since the previous run. SMTP env vars (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS`/`ALERT_EMAIL_FROM`/`ALERT_EMAIL_TO`) are optional; if missing, alerts are still detected and persisted but not delivered. Use `--test` to send a verification email regardless of state. The Grafana **Price / Cost Basis** table panel exposes the same data visually with a green/red threshold at ratio 1.0; its SQL hardcodes `PRICE_PAID` in a `VALUES` CTE — update it alongside `config.py` whenever a holding's cost basis changes.
 
 After a fresh clone, run once to enable the notebook-output git filter:
 ```bash
@@ -84,6 +91,8 @@ src/
   portfolio.py      # Pure logic: prices, holdings, 30-day returns, equity curve
   ai_analysis.py    # analyze_stock(), analyze_portfolio() via Ollama HTTP API
   capitol_trades.py # Playwright scraper for capitoltrades.com per ticker
+  alerts.py         # rising-edge detection for price/cost ratio
+  notifications.py  # SMTP email sender (reads SMTP_* from env)
 dashboard.ipynb     # Main UI — imports from src/, renders ipywidgets
 fetch_buffett_data.py  # Pulls fundamentals from yfinance → /tmp/buffett_raw.json
 buffett_score.py       # Reads /tmp/buffett_raw.json and prints a 12-tenet scorecard
@@ -92,6 +101,7 @@ scripts/
   cron_loop.py              # weekday scheduler that fires DAILY_JOBS at 21:30 UTC
   refresh_prices.py         # one-shot price refresh job
   refresh_capitol_trades.py # one-shot Capitol Trades scrape job
+  check_alerts.py           # one-shot price/cost alert job (sends email on rising edge)
   nbstripout.py             # notebook-output stripper (git clean filter)
   setup-git-filters.sh      # one-time wiring of the stripout filter
 grafana/

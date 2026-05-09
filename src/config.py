@@ -24,4 +24,13 @@ DEFAULT_PORTFOLIO_SHARES = {
     "V":      76,
 }
 
+# Average cost basis per share for each holding. Used for the price/cost ratio
+# panel and the rising-edge alert that fires when current price first crosses
+# above the price paid.
+PRICE_PAID = {
+    "JOBY":  14.38,
+    "NOC":  592.53,
+    "V":    321.45,
+}
+
 CASH_BALANCE = 82735.41
