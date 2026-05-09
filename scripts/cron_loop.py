@@ -1,6 +1,6 @@
 """
 Minimal weekday scheduler. Sleeps until the next Mon-Fri 21:30 UTC
-(~30 min after NYSE close), runs refresh_prices, repeats.
+(~30 min after NYSE close), runs each daily job in order, repeats.
 
 Stdout is line-buffered so `docker compose logs -f cron` stays live.
 """
@@ -11,6 +11,11 @@ from datetime import datetime, timedelta, timezone
 
 RUN_HOUR_UTC = 21
 RUN_MIN_UTC = 30
+
+DAILY_JOBS = [
+    "scripts/refresh_prices.py",
+    "scripts/refresh_capitol_trades.py",
+]
 
 
 def next_run(now: datetime) -> datetime:
@@ -29,10 +34,9 @@ def main() -> int:
         secs = (target - now).total_seconds()
         print(f"[cron] sleeping {secs:.0f}s until {target.isoformat()}", flush=True)
         time.sleep(secs)
-        subprocess.run(
-            [sys.executable, "scripts/refresh_prices.py"],
-            check=False,
-        )
+        for job in DAILY_JOBS:
+            print(f"[cron] running {job}", flush=True)
+            subprocess.run([sys.executable, job], check=False)
 
 
 if __name__ == "__main__":

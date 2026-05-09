@@ -87,6 +87,36 @@
       ],
       "title": "Daily Price Range (High - Low)",
       "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "timescaledb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "left", "displayMode": "auto" }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Source" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "link" } },
+              { "id": "links", "value": [{ "title": "Open on CapitolTrades", "url": "${__data.fields.Source}", "targetBlank": true }] }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 24 },
+      "id": 5,
+      "options": { "showHeader": true, "sortBy": [{ "displayName": "Disclosed", "desc": true }] },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "timescaledb" },
+          "format": "table",
+          "rawSql": "SELECT published_date AS \"Disclosed\", traded_date AS \"Traded\", politician AS \"Politician\", chamber AS \"Chamber\", party AS \"Party\", state AS \"State\", ticker AS \"Ticker\", transaction_type AS \"Type\", amount_label AS \"Amount\", source_url AS \"Source\" FROM congressional_trades ORDER BY published_date DESC NULLS LAST, traded_date DESC NULLS LAST LIMIT 200",
+          "refId": "A"
+        }
+      ],
+      "title": "Congressional Trades (tracked tickers)",
+      "type": "table"
     }
   ],
   "refresh": "30s",

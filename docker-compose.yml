@@ -58,7 +58,10 @@ services:
       start-notebook.sh
 
   cron:
-    image: trader-jupyter:v2
+    build:
+      context: .
+      dockerfile: ./.docker/cron/Dockerfile
+    image: trader-cron:v1
     restart: unless-stopped
     volumes:
       - .:/home/jovyan/work
