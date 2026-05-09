@@ -24,7 +24,7 @@
         {
           "datasource": { "type": "postgres", "uid": "timescaledb" },
           "format": "time_series",
-          "rawSql": "SELECT time AS \"time\", close AS \"value\", ticker AS metric FROM stock_prices WHERE $__timeFilter(time) ORDER BY time, ticker",
+          "rawSql": "SELECT time AS \"time\", close AS \"value\", ticker AS metric FROM stock_prices WHERE $__timeFilter(time) AND ticker IN ('JOBY','NOC','V') ORDER BY time, ticker",
           "refId": "A"
         }
       ],
@@ -44,7 +44,7 @@
         {
           "datasource": { "type": "postgres", "uid": "timescaledb" },
           "format": "table",
-          "rawSql": "SELECT ticker, close AS \"Latest Close\" FROM (SELECT DISTINCT ON (ticker) ticker, close FROM stock_prices ORDER BY ticker, time DESC) t ORDER BY ticker",
+          "rawSql": "SELECT ticker, close AS \"Latest Close\" FROM (SELECT DISTINCT ON (ticker) ticker, close FROM stock_prices WHERE ticker IN ('JOBY','NOC','V') ORDER BY ticker, time DESC) t ORDER BY ticker",
           "refId": "A"
         }
       ],
@@ -61,7 +61,7 @@
         {
           "datasource": { "type": "postgres", "uid": "timescaledb" },
           "format": "table",
-          "rawSql": "WITH latest AS (SELECT DISTINCT ON (ticker) ticker, close AS close_now FROM stock_prices ORDER BY ticker, time DESC), ago30 AS (SELECT DISTINCT ON (ticker) ticker, close AS close_30d FROM stock_prices WHERE time <= NOW() - INTERVAL '30 days' ORDER BY ticker, time DESC) SELECT l.ticker, ROUND(((l.close_now - a.close_30d) / a.close_30d * 100)::numeric, 2) AS \"30d Return %\" FROM latest l JOIN ago30 a USING (ticker) ORDER BY \"30d Return %\" DESC",
+          "rawSql": "WITH latest AS (SELECT DISTINCT ON (ticker) ticker, close AS close_now FROM stock_prices WHERE ticker IN ('JOBY','NOC','V') ORDER BY ticker, time DESC), ago30 AS (SELECT DISTINCT ON (ticker) ticker, close AS close_30d FROM stock_prices WHERE ticker IN ('JOBY','NOC','V') AND time <= NOW() - INTERVAL '30 days' ORDER BY ticker, time DESC) SELECT l.ticker, ROUND(((l.close_now - a.close_30d) / a.close_30d * 100)::numeric, 2) AS \"30d Return %\" FROM latest l JOIN ago30 a USING (ticker) ORDER BY \"30d Return %\" DESC",
           "refId": "A"
         }
       ],
@@ -81,7 +81,7 @@
         {
           "datasource": { "type": "postgres", "uid": "timescaledb" },
           "format": "time_series",
-          "rawSql": "SELECT time AS \"time\", high - low AS \"value\", ticker AS metric FROM stock_prices WHERE $__timeFilter(time) ORDER BY time, ticker",
+          "rawSql": "SELECT time AS \"time\", high - low AS \"value\", ticker AS metric FROM stock_prices WHERE $__timeFilter(time) AND ticker IN ('JOBY','NOC','V') ORDER BY time, ticker",
           "refId": "A"
         }
       ],
