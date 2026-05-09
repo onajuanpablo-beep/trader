@@ -33,9 +33,33 @@ TENET_NAMES: Dict[str, str] = {
     'T11': 'Intrinsic Value (DCF)', 'T12': 'Margin of Safety',
 }
 
-SIMPLE_BUSINESSES = {'AAPL', 'MSFT', 'GOOGL', 'V', 'JPM', 'NOC', 'KHC', 'NVDA'}
-MODERATELY_SIMPLE = {'META', 'UNH', 'AMZN'}
-COMPLEX_BUSINESSES = {'AMZN', 'GOOGL'}
+@dataclass(frozen=True)
+class BusinessProfile:
+    """T1 simplicity inputs. `core` is mutually exclusive across all tickers;
+    `has_side_bets` is an orthogonal flag for primaries that are otherwise
+    easy to grasp but also run notable secondary ventures (Google's "other
+    bets", Amazon's adjacent businesses). Tickers absent from
+    BUSINESS_PROFILES default to core='complex', has_side_bets=False.
+    """
+    core: str = 'complex'  # one of 'simple', 'moderate', 'complex'
+    has_side_bets: bool = False
+
+
+BUSINESS_PROFILES: Dict[str, BusinessProfile] = {
+    'AAPL':  BusinessProfile('simple'),
+    'MSFT':  BusinessProfile('simple'),
+    'GOOGL': BusinessProfile('simple',   has_side_bets=True),
+    'V':     BusinessProfile('simple'),
+    'JPM':   BusinessProfile('simple'),
+    'NOC':   BusinessProfile('simple'),
+    'KHC':   BusinessProfile('simple'),
+    'NVDA':  BusinessProfile('simple'),
+    'META':  BusinessProfile('moderate'),
+    'UNH':   BusinessProfile('moderate'),
+    'AMZN':  BusinessProfile('moderate', has_side_bets=True),
+}
+
+_CORE_BASE_SCORE = {'simple': 4, 'moderate': 3, 'complex': 2}
 
 COMPANY_AGES: Dict[str, int] = {
     'AAPL': 48, 'MSFT': 49, 'GOOGL': 26, 'AMZN': 30, 'META': 20, 'TSLA': 21,
@@ -221,21 +245,14 @@ def compute_intrinsic_value(d, oe_res: OwnerEarningsResult) -> IntrinsicValueRes
 # ── Tenets (each returns (score, note)) ────────────────────────────────────
 
 def tenet_t1_simplicity(ticker: str, d) -> Tuple[int, str]:
-    sector = d.get('sector', '')
-    t1 = 0
-    if ticker in SIMPLE_BUSINESSES:
-        t1 += 4
-    elif ticker in MODERATELY_SIMPLE:
-        t1 += 3
-    else:
-        t1 += 2
-    t1 += 3
+    profile = BUSINESS_PROFILES.get(ticker, BusinessProfile())
     age = COMPANY_AGES.get(ticker, DEFAULT_AGE)
+    t1 = _CORE_BASE_SCORE[profile.core] + 3
     if age >= 10:
         t1 += 2
-    if ticker not in COMPLEX_BUSINESSES:
+    if not profile.has_side_bets:
         t1 += 1
-    note = f"sector={sector}, age~{age}yr"
+    note = f"sector={d.get('sector', '')}, age~{age}yr"
     return min(10, t1), note
 
 
