@@ -35,11 +35,13 @@ TENET_NAMES: Dict[str, str] = {
 
 @dataclass(frozen=True)
 class BusinessProfile:
-    """T1 simplicity inputs. `core` is mutually exclusive across all tickers;
-    `has_side_bets` is an orthogonal flag for primaries that are otherwise
-    easy to grasp but also run notable secondary ventures (Google's "other
-    bets", Amazon's adjacent businesses). Tickers absent from
-    BUSINESS_PROFILES default to core='complex', has_side_bets=False.
+    """T1 simplicity inputs. `core` is mutually exclusive across all tickers
+    ('simple', 'moderate', or 'complex'). `has_side_bets` is an orthogonal
+    flag: True when the business runs notable secondary ventures beyond
+    what its `core` tier suggests (Google's "other bets", Amazon's many
+    adjacent businesses). It suppresses the +1 "cleanliness" bonus.
+    Tickers absent from BUSINESS_PROFILES default to core='complex',
+    has_side_bets=False.
     """
     core: str = 'complex'  # one of 'simple', 'moderate', 'complex'
     has_side_bets: bool = False
@@ -48,7 +50,6 @@ class BusinessProfile:
 BUSINESS_PROFILES: Dict[str, BusinessProfile] = {
     'AAPL':  BusinessProfile('simple'),
     'MSFT':  BusinessProfile('simple'),
-    'GOOGL': BusinessProfile('simple',   has_side_bets=True),
     'V':     BusinessProfile('simple'),
     'JPM':   BusinessProfile('simple'),
     'NOC':   BusinessProfile('simple'),
@@ -56,7 +57,8 @@ BUSINESS_PROFILES: Dict[str, BusinessProfile] = {
     'NVDA':  BusinessProfile('simple'),
     'META':  BusinessProfile('moderate'),
     'UNH':   BusinessProfile('moderate'),
-    'AMZN':  BusinessProfile('moderate', has_side_bets=True),
+    'GOOGL': BusinessProfile('complex',  has_side_bets=True),
+    'AMZN':  BusinessProfile('complex',  has_side_bets=True),
 }
 
 _CORE_BASE_SCORE = {'simple': 4, 'moderate': 3, 'complex': 2}
