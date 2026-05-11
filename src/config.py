@@ -24,10 +24,9 @@ TICKERS = [
 PORTFOLIO = {
     "JOBY": {"shares": 33, "cost_basis":  14.38},
     "NOC":  {"shares": 15, "cost_basis": 592.53},
-    "V":    {"shares": 76, "cost_basis": 321.45},
 }
 
 DEFAULT_PORTFOLIO_SHARES = {t: p["shares"]     for t, p in PORTFOLIO.items()}
 PRICE_PAID               = {t: p["cost_basis"] for t, p in PORTFOLIO.items()}
 
-CASH_BALANCE = 82735.41
+CASH_BALANCE = 107183.39
