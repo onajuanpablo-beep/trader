@@ -4,13 +4,13 @@ This file provides guidance for AI coding assistants working with this repositor
 
 ## Project Overview
 
-AI Stock Analyzer and Portfolio Tracker using TimescaleDB, Ollama, yfinance, Jupyter, and Grafana. See [CLAUDE.md](CLAUDE.md) for comprehensive project details, architecture, and running instructions.
+AI Stock Analyzer and Portfolio Tracker using TimescaleDB, Ollama, yfinance, Jupyter, and Grafana. See [DEVELOPMENT.md](DEVELOPMENT.md) for comprehensive project details, architecture, and running instructions.
 
 ## Quick Start
 
 - Copy `.env.example` to `.env` and set credentials
 - Run `docker compose up -d` to start all services (TimescaleDB, Ollama, Jupyter, Grafana, cron)
-- Populate the database: execute the Python code block in [CLAUDE.md](CLAUDE.md#running-the-project)
+- Populate the database: execute the Python code block in [DEVELOPMENT.md](DEVELOPMENT.md#running-the-project)
 - Access dashboards: Jupyter at http://localhost:8889 (open `dashboard.ipynb`), Grafana at http://localhost:3002
 
 ## Key Architectural Decisions

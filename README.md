@@ -73,5 +73,5 @@ docker compose down       # preserves data volumes
 
 ## More
 
-- `CLAUDE.md` — architecture notes and known gotchas (yfinance MultiIndex, Grafana datasource UID conflict, etc.)
+- `DEVELOPMENT.md` — architecture notes and known gotchas (yfinance MultiIndex, Grafana datasource UID conflict, etc.)
 - `GRAFANA.md` — dashboard customization
