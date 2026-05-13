@@ -26,7 +26,11 @@ def update_stock_data(engine, tickers, period="2y"):
         df.index.name = "time"
         df = df.reset_index()[["time", "open", "high", "low", "close", "volume"]]
         df["ticker"] = ticker
-        df["time"] = pd.to_datetime(df["time"]).dt.tz_localize("UTC")
+        # yfinance returns naive index for daily bars but tz-aware for intraday;
+        # localize when naive, convert when already aware. Plain tz_localize raises
+        # on aware data, so the conditional matters when period is intraday.
+        t = pd.to_datetime(df["time"])
+        df["time"] = t.dt.tz_localize("UTC") if t.dt.tz is None else t.dt.tz_convert("UTC")
 
         rows = df.to_dict("records")
         try:

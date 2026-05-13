@@ -48,10 +48,11 @@ def test_init_table_creates_table_and_hypertable_when_timescale_present():
     init_table(engine)
 
     sqls = _executed_sql(conn)
-    assert len(sqls) == 3
+    assert len(sqls) == 4
     assert "CREATE TABLE IF NOT EXISTS stock_prices" in sqls[0]
-    assert "pg_extension" in sqls[1]
-    assert "create_hypertable" in sqls[2]
+    assert "stock_prices_ticker_time_idx" in sqls[1]
+    assert "pg_extension" in sqls[2]
+    assert "create_hypertable" in sqls[3]
 
 
 def test_init_table_skips_hypertable_when_timescale_absent():
@@ -64,9 +65,10 @@ def test_init_table_skips_hypertable_when_timescale_absent():
     init_table(engine)
 
     sqls = _executed_sql(conn)
-    assert len(sqls) == 2
+    assert len(sqls) == 3
     assert "CREATE TABLE" in sqls[0]
-    assert "pg_extension" in sqls[1]
+    assert "stock_prices_ticker_time_idx" in sqls[1]
+    assert "pg_extension" in sqls[2]
     assert not any("create_hypertable" in s for s in sqls)
 
 

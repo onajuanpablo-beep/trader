@@ -24,6 +24,13 @@ def init_table(engine):
                 PRIMARY KEY (time, ticker)
             )
         """))
+        # Matches the common query shape: WHERE ticker = ANY(...) ORDER BY ticker, time DESC.
+        # Hypertables add their own time-partitioned indexes; this helps the
+        # plain-Postgres fallback path and per-ticker DISTINCT ON scans.
+        conn.execute(text(
+            "CREATE INDEX IF NOT EXISTS stock_prices_ticker_time_idx "
+            "ON stock_prices (ticker, time DESC)"
+        ))
         has_timescale = conn.execute(text(
             "SELECT 1 FROM pg_extension WHERE extname = 'timescaledb'"
         )).scalar() is not None

@@ -22,6 +22,7 @@ PAGE_URL = "https://www.capitoltrades.com/trades?pageSize=100&page={page}"
 PAGE_TIMEOUT_MS = 30_000
 DEFAULT_CUTOFF_DAYS = 30
 MAX_PAGES = 60  # hard cap so a parse failure can't run forever
+MAX_CONSECUTIVE_TIMEOUTS = 3  # bail out if the site is down
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -138,12 +139,24 @@ def _scrape_pages(
 ) -> list[dict]:
     today = date.today()
     rows_for_targets: list[dict] = []
+    consecutive_timeouts = 0
     for page_num in range(1, max_pages + 1):
         try:
             page.goto(PAGE_URL.format(page=page_num), timeout=PAGE_TIMEOUT_MS, wait_until="networkidle")
+            consecutive_timeouts = 0
         except PlaywrightTimeout:
+            consecutive_timeouts += 1
             if debug:
-                print(f"[capitol_trades] page {page_num}: navigation timeout, continuing", flush=True)
+                print(
+                    f"[capitol_trades] page {page_num}: navigation timeout "
+                    f"({consecutive_timeouts}/{MAX_CONSECUTIVE_TIMEOUTS})",
+                    flush=True,
+                )
+            if consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS:
+                if debug:
+                    print("[capitol_trades] too many consecutive timeouts, stopping", flush=True)
+                break
+            continue
         page.wait_for_timeout(800)
         rows = page.locator("table tbody tr")
         n = rows.count()
@@ -151,7 +164,7 @@ def _scrape_pages(
             if debug:
                 print(f"[capitol_trades] page {page_num}: 0 rows, stopping", flush=True)
             break
-        oldest_pub: date | None = None
+        oldest_dt: date | None = None
         page_hits = 0
         for i in range(n):
             row = rows.nth(i)
@@ -161,19 +174,21 @@ def _scrape_pages(
                 continue
             if not rec:
                 continue
-            pub = rec["published_date"]
-            if pub and (oldest_pub is None or pub < oldest_pub):
-                oldest_pub = pub
+            # Fall back to traded_date so rows with an unparseable published_date
+            # still feed the cutoff heuristic and let us stop pagination early.
+            row_dt = rec["published_date"] or rec["traded_date"]
+            if row_dt and (oldest_dt is None or row_dt < oldest_dt):
+                oldest_dt = row_dt
             if rec["ticker"] in target_tickers:
                 rows_for_targets.append(rec)
                 page_hits += 1
         if debug:
             print(
-                f"[capitol_trades] page {page_num}: {n} rows, oldest_pub={oldest_pub}, "
+                f"[capitol_trades] page {page_num}: {n} rows, oldest_dt={oldest_dt}, "
                 f"target_hits={page_hits}",
                 flush=True,
             )
-        if oldest_pub and oldest_pub < cutoff:
+        if oldest_dt and oldest_dt < cutoff:
             break
     return rows_for_targets
 
