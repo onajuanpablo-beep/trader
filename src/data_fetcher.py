@@ -1,15 +1,40 @@
+import logging
+import time
+
 import pandas as pd
 import yfinance as yf
 from requests.exceptions import RequestException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+logger = logging.getLogger(__name__)
+
+_MAX_RETRIES = 2
+_BACKOFF_BASE_SECS = 2.0
+
+
+def _download_with_retry(ticker: str, period: str) -> pd.DataFrame:
+    """Retry yfinance on transient network errors so one blip doesn't drop a
+    ticker from the daily refresh. Re-raises after _MAX_RETRIES attempts."""
+    for attempt in range(_MAX_RETRIES + 1):
+        try:
+            return yf.download(ticker, period=period, auto_adjust=True, progress=False)
+        except RequestException as e:
+            if attempt == _MAX_RETRIES:
+                raise
+            delay = _BACKOFF_BASE_SECS * (2 ** attempt)
+            logger.warning(
+                "%s: %s (attempt %d/%d), retrying in %.0fs",
+                ticker, e.__class__.__name__, attempt + 1, _MAX_RETRIES + 1, delay,
+            )
+            time.sleep(delay)
+
 
 def update_stock_data(engine, tickers, period="2y"):
     results = {}
     for ticker in tickers:
         try:
-            df = yf.download(ticker, period=period, auto_adjust=True, progress=False)
+            df = _download_with_retry(ticker, period)
         except RequestException as e:
             results[ticker] = f"ERROR fetch: {e.__class__.__name__}: {e}"
             continue

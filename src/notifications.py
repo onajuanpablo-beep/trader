@@ -8,10 +8,13 @@ Returns False (and logs to stdout) if SMTP credentials are missing, so a
 broken or absent .env doesn't blow up the alert pipeline — alerts are
 still detected and persisted; only delivery is skipped.
 """
+import logging
 import os
 import smtplib
 import ssl
 from email.message import EmailMessage
+
+logger = logging.getLogger(__name__)
 
 
 def _env(name: str, default: str | None = None) -> str | None:
@@ -25,7 +28,7 @@ def is_configured() -> bool:
 
 def send_email(subject: str, body: str) -> bool:
     if not is_configured():
-        print("[notifications] SMTP not configured (set SMTP_HOST/USER/PASS in .env); skipping send", flush=True)
+        logger.info("SMTP not configured (set SMTP_HOST/USER/PASS in .env); skipping send")
         return False
 
     host = _env("SMTP_HOST")
@@ -51,5 +54,5 @@ def send_email(subject: str, body: str) -> bool:
             s.starttls(context=ctx)
             s.login(user, password)
             s.send_message(msg)
-    print(f"[notifications] sent: {subject!r} -> {recipient}", flush=True)
+    logger.info("sent: %r -> %s", subject, recipient)
     return True

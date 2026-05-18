@@ -9,14 +9,18 @@ Flags:
   --live  Pull intraday quotes from yfinance instead of stock_prices, so the
           every-30-min market-hours run sees fresh data.
 """
+import logging
 import sys
 from datetime import datetime, timezone
 
+from src import setup_logging
 from src.alerts import detect_rising_edges
 from src.config import PRICE_PAID
 from src.database import get_engine, init_price_alert_state_table
 from src.live_prices import get_live_prices
 from src.notifications import is_configured, send_email
+
+logger = logging.getLogger("check_alerts")
 
 
 def _format_alert_body(alerts) -> str:
@@ -25,7 +29,6 @@ def _format_alert_body(alerts) -> str:
         "",
     ]
     for a in alerts:
-        gain = (a.current_price - a.price_paid) * 1
         gain_pct = (a.ratio - 1.0) * 100
         lines.append(
             f"  {a.ticker:<6} current ${a.current_price:>9,.2f}  "
@@ -37,8 +40,9 @@ def _format_alert_body(alerts) -> str:
 
 
 def main() -> int:
+    setup_logging()
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    print(f"[{started}] check_alerts: starting", flush=True)
+    logger.info("[%s] starting", started)
 
     engine = get_engine()
     init_price_alert_state_table(engine)
@@ -48,28 +52,28 @@ def main() -> int:
             subject="[trader] test email",
             body="If you're reading this, the SMTP path works.\n",
         )
-        print(f"[check_alerts] test send result: {ok}", flush=True)
+        logger.info("test send result: %s", ok)
         return 0 if ok else 1
 
     live_prices = None
     if "--live" in sys.argv:
         live_prices = get_live_prices(sorted(PRICE_PAID))
-        print(f"[check_alerts] live prices: {live_prices}", flush=True)
+        logger.info("live prices: %s", live_prices)
         missing = [t for t in PRICE_PAID if t not in live_prices]
         if missing:
-            print(f"[check_alerts] live fetch missing {missing}; those tickers will be skipped", flush=True)
+            logger.warning("live fetch missing %s; those tickers will be skipped", missing)
 
     alerts = detect_rising_edges(engine, PRICE_PAID, latest_prices=live_prices)
     if not alerts:
-        print("[check_alerts] no rising-edge transitions", flush=True)
+        logger.info("no rising-edge transitions")
         return 0
 
-    print(f"[check_alerts] {len(alerts)} rising-edge alert(s):", flush=True)
+    logger.info("%d rising-edge alert(s):", len(alerts))
     for a in alerts:
-        print(f"  {a.ticker} ratio={a.ratio:.4f} (current={a.current_price}, paid={a.price_paid})", flush=True)
+        logger.info("  %s ratio=%.4f (current=%s, paid=%s)", a.ticker, a.ratio, a.current_price, a.price_paid)
 
     if not is_configured():
-        print("[check_alerts] SMTP not configured; alerts detected but not delivered", flush=True)
+        logger.warning("SMTP not configured; alerts detected but not delivered")
         return 0
 
     subject = f"[trader] {len(alerts)} holding(s) crossed above cost basis"

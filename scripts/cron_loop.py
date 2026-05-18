@@ -7,13 +7,17 @@ Dual-schedule weekday scheduler.
   9:30-16:00 ET): runs `INTRADAY_JOBS` — currently just the live alert check.
   ET is used (not UTC) so DST is handled correctly.
 
-Stdout is line-buffered so `docker compose logs -f cron` stays live.
+Each job runs under a hard timeout so a single hung subprocess can't stall
+subsequent scheduled jobs.
 """
+import logging
 import subprocess
 import sys
 import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
+
+from src import setup_logging
 
 ET = ZoneInfo("America/New_York")
 
@@ -30,6 +34,13 @@ MARKET_CLOSE_ET = (16, 0)
 INTRADAY_JOBS: list[list[str]] = [
     ["scripts/check_alerts.py", "--live"],
 ]
+
+# Keep under the 30-min intraday cadence so a hung intraday job can't overlap
+# the next slot. Daily jobs (esp. Capitol Trades scraper) can pause for long
+# Playwright navigations but should still complete inside this budget.
+JOB_TIMEOUT_SECS = 20 * 60
+
+logger = logging.getLogger("cron")
 
 
 def _next_daily(now_utc: datetime) -> datetime:
@@ -76,11 +87,19 @@ def _next_intraday(now_utc: datetime) -> datetime:
 
 def _run(jobs: list[list[str]]) -> None:
     for job in jobs:
-        print(f"[cron] running {' '.join(job)}", flush=True)
-        subprocess.run([sys.executable, *job], check=False)
+        logger.info("running %s", " ".join(job))
+        try:
+            subprocess.run(
+                [sys.executable, *job],
+                check=False,
+                timeout=JOB_TIMEOUT_SECS,
+            )
+        except subprocess.TimeoutExpired:
+            logger.warning("job timed out after %ss: %s", JOB_TIMEOUT_SECS, " ".join(job))
 
 
 def main() -> int:
+    setup_logging()
     while True:
         now = datetime.now(timezone.utc)
         next_daily = _next_daily(now)
@@ -90,7 +109,7 @@ def main() -> int:
         else:
             target, kind, jobs = next_daily, "daily", DAILY_JOBS
         secs = (target - now).total_seconds()
-        print(f"[cron] sleeping {secs:.0f}s until {kind} fire at {target.isoformat()}", flush=True)
+        logger.info("sleeping %.0fs until %s fire at %s", secs, kind, target.isoformat())
         time.sleep(max(secs, 0))
         _run(jobs)
 

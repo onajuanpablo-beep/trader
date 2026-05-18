@@ -73,7 +73,8 @@ def test_network_error_is_caught_per_ticker():
     from src.data_fetcher import update_stock_data
 
     engine = MagicMock()
-    with patch("src.data_fetcher.yf.download", side_effect=RequestsConnectionError("boom")):
+    with patch("src.data_fetcher.yf.download", side_effect=RequestsConnectionError("boom")), \
+         patch("src.data_fetcher.time.sleep"):
         result = update_stock_data(engine, ["AAPL"])
 
     assert result["AAPL"].startswith("ERROR fetch:")

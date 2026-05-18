@@ -7,6 +7,7 @@ rendered into the DOM as React Server Components, so we drive Chromium via
 Playwright, paginate through the global recent-trades feed, parse the
 rendered table, and filter to our target tickers in Python.
 """
+import logging
 import re
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -17,6 +18,8 @@ from playwright.sync_api import (
     sync_playwright,
 )
 from sqlalchemy import text
+
+logger = logging.getLogger(__name__)
 
 PAGE_URL = "https://www.capitoltrades.com/trades?pageSize=100&page={page}"
 PAGE_TIMEOUT_MS = 30_000
@@ -147,14 +150,12 @@ def _scrape_pages(
         except PlaywrightTimeout:
             consecutive_timeouts += 1
             if debug:
-                print(
-                    f"[capitol_trades] page {page_num}: navigation timeout "
-                    f"({consecutive_timeouts}/{MAX_CONSECUTIVE_TIMEOUTS})",
-                    flush=True,
+                logger.warning(
+                    "page %d: navigation timeout (%d/%d)",
+                    page_num, consecutive_timeouts, MAX_CONSECUTIVE_TIMEOUTS,
                 )
             if consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS:
-                if debug:
-                    print("[capitol_trades] too many consecutive timeouts, stopping", flush=True)
+                logger.warning("too many consecutive timeouts, stopping")
                 break
             continue
         page.wait_for_timeout(800)
@@ -162,7 +163,7 @@ def _scrape_pages(
         n = rows.count()
         if n == 0:
             if debug:
-                print(f"[capitol_trades] page {page_num}: 0 rows, stopping", flush=True)
+                logger.info("page %d: 0 rows, stopping", page_num)
             break
         oldest_dt: date | None = None
         page_hits = 0
@@ -183,10 +184,9 @@ def _scrape_pages(
                 rows_for_targets.append(rec)
                 page_hits += 1
         if debug:
-            print(
-                f"[capitol_trades] page {page_num}: {n} rows, oldest_dt={oldest_dt}, "
-                f"target_hits={page_hits}",
-                flush=True,
+            logger.info(
+                "page %d: %d rows, oldest_dt=%s, target_hits=%d",
+                page_num, n, oldest_dt, page_hits,
             )
         if oldest_dt and oldest_dt < cutoff:
             break
