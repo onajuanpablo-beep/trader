@@ -13,13 +13,18 @@ _MAX_RETRIES = 2
 _BACKOFF_BASE_SECS = 2.0
 
 
+_RETRYABLE = (RequestException, ValueError)
+
+
 def _download_with_retry(ticker: str, period: str) -> pd.DataFrame:
-    """Retry yfinance on transient network errors so one blip doesn't drop a
-    ticker from the daily refresh. Re-raises after _MAX_RETRIES attempts."""
+    """Retry yfinance on transient errors so one blip doesn't drop a ticker
+    from the daily refresh. yfinance raises ValueError on transient JSON
+    parse failures from upstream rate-limiting, so include it. Re-raises
+    after _MAX_RETRIES attempts."""
     for attempt in range(_MAX_RETRIES + 1):
         try:
             return yf.download(ticker, period=period, auto_adjust=True, progress=False)
-        except RequestException as e:
+        except _RETRYABLE as e:
             if attempt == _MAX_RETRIES:
                 raise
             delay = _BACKOFF_BASE_SECS * (2 ** attempt)
@@ -28,6 +33,7 @@ def _download_with_retry(ticker: str, period: str) -> pd.DataFrame:
                 ticker, e.__class__.__name__, attempt + 1, _MAX_RETRIES + 1, delay,
             )
             time.sleep(delay)
+    raise RuntimeError("unreachable")  # loop exits only via return or raise
 
 
 def update_stock_data(engine, tickers, period="2y"):
@@ -35,7 +41,7 @@ def update_stock_data(engine, tickers, period="2y"):
     for ticker in tickers:
         try:
             df = _download_with_retry(ticker, period)
-        except RequestException as e:
+        except _RETRYABLE as e:
             results[ticker] = f"ERROR fetch: {e.__class__.__name__}: {e}"
             continue
 

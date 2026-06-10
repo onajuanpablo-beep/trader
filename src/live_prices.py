@@ -44,8 +44,11 @@ def get_live_prices(tickers: list[str]) -> dict[str, float]:
                     continue
                 if not closes.empty:
                     out[ticker] = float(closes.iloc[-1])
-        else:
-            # Single-ticker call returns a flat DataFrame.
+        elif len(tickers) == 1:
+            # Single-ticker call returns a flat DataFrame. Only safe to
+            # attribute to tickers[0] when there's exactly one input — for
+            # multi-ticker calls a flat DataFrame is ambiguous, so fall
+            # through to the per-ticker fast_info loop below.
             closes = df.get("Close")
             if closes is not None:
                 closes = closes.dropna()

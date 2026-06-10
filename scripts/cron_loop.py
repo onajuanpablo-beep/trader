@@ -89,13 +89,16 @@ def _run(jobs: list[list[str]]) -> None:
     for job in jobs:
         logger.info("running %s", " ".join(job))
         try:
-            subprocess.run(
+            result = subprocess.run(
                 [sys.executable, *job],
                 check=False,
                 timeout=JOB_TIMEOUT_SECS,
             )
         except subprocess.TimeoutExpired:
             logger.warning("job timed out after %ss: %s", JOB_TIMEOUT_SECS, " ".join(job))
+            continue
+        if result.returncode != 0:
+            logger.warning("job exited %d: %s", result.returncode, " ".join(job))
 
 
 def main() -> int:

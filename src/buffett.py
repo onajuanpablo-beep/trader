@@ -189,18 +189,22 @@ def compute_owner_earnings(d) -> OwnerEarningsResult:
     ni_v = ni[0]
     da_v = da[0]
     cap_v = capex[0]
-    wc_v = wc[0] if wc else 0
+    # wc only enters the OE figure when we have a like-for-like 5y endpoint
+    # for the CAGR comparison too; otherwise omit both ends so the CAGR
+    # isn't biased by an asymmetric working-capital subtraction.
+    have_wc5 = bool(wc) and len(wc) >= 5
+    wc_v = wc[0] if have_wc5 else 0
     maint_capex = min(da_v, cap_v * 0.65)
     out.oe = ni_v + da_v - maint_capex - wc_v
     out.oe_yield = out.oe / ev if ev and ev > 0 else None
     out.fcf_conv = fcf / ni_v if fcf and ni_v and ni_v > 0 else None
 
-    if len(ni) >= 5 and len(da) >= 5 and len(capex) >= 4:
+    if len(ni) >= 5 and len(da) >= 5 and len(capex) >= 5:
         ni5 = ni[4]
         da5 = da[4]
-        cap5 = capex[min(4, len(capex) - 1)]
+        cap5 = capex[4]
         maint5 = min(da5, cap5 * 0.65)
-        wc5 = wc[4] if wc and len(wc) >= 5 else 0
+        wc5 = wc[4] if have_wc5 else 0
         oe5 = ni5 + da5 - maint5 - wc5
         out.oe_cagr = cagr(out.oe, oe5, 5) if oe5 > 0 else None
 
@@ -793,7 +797,7 @@ def format_summary_table(scorecards: Dict[str, Scorecard], date_str: str) -> str
         row = (
             f"{tk:<7} {sc2['T1']:>3} {sc2['T2']:>3} {sc2['T3']:>3} {sc2['T4']:>3} "
             f"{sc2['T5']:>3} {sc2['T6']:>3} {sc2['T7']:>3} {sc2['T8']:>3} {sc2['T9']:>3} "
-            f"{sc2['T10']:>3}  {sc2['T11']:>3}  {sc2['T12']:>3}  "
+            f"{sc2['T10']:>3} {sc2['T11']:>3} {sc2['T12']:>3}  "
             f"{s.weighted:>6.1f}  {s.rating}"
         )
         lines.append(row)

@@ -114,7 +114,7 @@ def _parse_row(row, today: date) -> dict[str, Any] | None:
     detail_href = detail_link.get_attribute("href") if detail_link.count() else None
     source_url = (
         f"https://www.capitoltrades.com{detail_href}" if detail_href
-        else f"https://www.capitoltrades.com/trades"
+        else "https://www.capitoltrades.com/trades"
     )
     return {
         "politician": politician,
@@ -237,14 +237,16 @@ def refresh_capitol_trades(
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
+            ctx = None
             try:
                 ctx = browser.new_context(user_agent=USER_AGENT, viewport={"width": 1280, "height": 900})
                 page = ctx.new_page()
                 rows = _scrape_pages(page, target_tickers, cutoff, max_pages, debug)
                 for rec in rows:
                     by_ticker.setdefault(rec["ticker"], []).append(rec)
-                ctx.close()
             finally:
+                if ctx is not None:
+                    ctx.close()
                 browser.close()
     except Exception as e:
         error = f"ERROR: {type(e).__name__}: {e}"

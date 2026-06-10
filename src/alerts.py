@@ -6,11 +6,14 @@ PRICE_PAID and remembers whether the ratio was above 1 on the prior check.
 Returns alert records only when a ticker transitions from <=1 to >1 since
 the last invocation, so the cron can run daily without spamming inboxes.
 """
+import logging
 from dataclasses import dataclass
 
 from sqlalchemy import text
 
 from src.portfolio import get_latest_prices
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -58,6 +61,11 @@ def detect_rising_edges(
 
     `latest_prices` overrides the stock_prices DB lookup; pass it when
     you have fresher (e.g., intraday) quotes than the daily bars.
+
+    Tickers with no current price are skipped: prior state is preserved so
+    a temporary outage doesn't reset the rising-edge dedup. Missed
+    intermediate down-crossings during the gap may suppress the next
+    legitimate alert — surfaced via warning log so it's visible in cron output.
     """
     if not price_paid:
         return []
@@ -68,6 +76,8 @@ def detect_rising_edges(
     for ticker in tickers:
         current = latest.get(ticker)
         if current is None:
+            logger.warning("no current price for %s; state preserved (was_above=%s)",
+                           ticker, prior.get(ticker, False))
             continue
         paid = price_paid[ticker]
         ratio = current / paid

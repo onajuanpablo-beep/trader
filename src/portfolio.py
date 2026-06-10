@@ -58,9 +58,11 @@ def compute_30d_returns(engine, tickers):
         SELECT l.ticker,
                l.close_now,
                a.close_30d,
-               (l.close_now - a.close_30d) / a.close_30d * 100 AS return_pct
+               CASE WHEN a.close_30d IS NOT NULL
+                    THEN (l.close_now - a.close_30d) / a.close_30d * 100
+               END AS return_pct
         FROM latest l
-        JOIN ago30 a USING (ticker)
+        LEFT JOIN ago30 a USING (ticker)
     """)
     with engine.connect() as conn:
         return pd.read_sql(query, conn, params={"tickers": tickers})
@@ -84,7 +86,10 @@ def compute_equity_curve(engine, portfolio_shares, days=730):
     if df.empty:
         return pd.DataFrame(columns=["time", "portfolio_value"])
 
-    pivot = df.pivot(index="time", columns="ticker", values="close").ffill()
+    # ffill carries last known price forward; bfill seeds early dates where a
+    # newly-listed ticker has no prior obs yet, so the equity curve doesn't
+    # silently treat that ticker as worth 0 for the leading stretch.
+    pivot = df.pivot(index="time", columns="ticker", values="close").ffill().bfill()
     shares_s = pd.Series(portfolio_shares)
     pivot["portfolio_value"] = pivot.multiply(shares_s).sum(axis=1)
     return pivot[["portfolio_value"]].reset_index()

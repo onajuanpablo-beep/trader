@@ -2,8 +2,8 @@ BUFFETT PORTFOLIO SCORECARD  <DATE>
 ---------------------------------------------------------------------------------------------------------
 TICKER   T1  T2  T3  T4  T5  T6  T7  T8  T9 T10 T11 T12   SCORE  RATING
 ---------------------------------------------------------------------------------------------------------
-AAPL     10   6   9   8   4   7   5   6  10   0    0    0    48.7  STAR2 Fair
-RKLB      8   5   3   2   4   6   2   0   4   0    3    2    27.9  STAR1 Weak
+AAPL     10   6   9   8   4   7   5   6  10   0   0   0    48.7  STAR2 Fair
+RKLB      8   5   3   2   4   6   2   0   4   0   3   2    27.9  STAR1 Weak
 ---------------------------------------------------------------------------------------------------------
 
 
@@ -75,7 +75,7 @@ RKLB      8   5   3   2   4   6   2   0   4   0    3    2    27.9  STAR1 Weak
     Current Price:          $   25.00
     ROE (TTM):                -40.0%
     ROIC Spread:              -41.8%
-    OE Yield:                  -1.4%
+    OE Yield:                  -1.6%
 
   NOTES PER TENET:
     T1: sector=Industrials, age~20yr
@@ -85,7 +85,7 @@ RKLB      8   5   3   2   4   6   2   0   4   0    3    2    27.9  STAR1 Weak
     T5: Insider=10.0%, EPS_growth=-20.0%, payout=0.0%
     T6: Share_dilution=65.5%, AcqInt=0.00, CapExEff=1.7
     T7: ROE_5yr=-26.7%, LevDist=False, NPM=-40.0%, AT=0.35, EM=2.0
-    T8: OE=-0.16B, OE_yield=-1.4%, FCF_conv=N/A, OE_CAGR5=N/A
+    T8: OE=-0.18B, OE_yield=-1.6%, FCF_conv=N/A, OE_CAGR5=N/A
     T9: NM=-40.0%, OM=-35.0%, GM_trend=1.29%, OM_trend=37.29%, NM_trend=43.54%
     T10: VCR=N/Ax, BV_CAGR=-1.5%, RE_pos_yrs=0/5
     T11: Cannot compute DCF (no owner earnings)

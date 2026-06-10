@@ -32,7 +32,12 @@ def send_email(subject: str, body: str) -> bool:
         return False
 
     host = _env("SMTP_HOST")
-    port = int(_env("SMTP_PORT", "587") or "587")
+    port_raw = _env("SMTP_PORT", "587") or "587"
+    try:
+        port = int(port_raw)
+    except ValueError:
+        logger.warning("invalid SMTP_PORT=%r; skipping send", port_raw)
+        return False
     user = _env("SMTP_USER")
     password = _env("SMTP_PASS")
     sender = _env("ALERT_EMAIL_FROM") or user
